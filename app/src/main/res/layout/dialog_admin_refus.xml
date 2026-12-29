@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/space_m">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/admin_dialog_refuser_message"
+        android:textColor="@color/khadma_on_surface"
+        android:textSize="@dimen/text_body" />
+
+    <EditText
+        android:id="@+id/et_admin_refus_motif"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:background="@drawable/bg_carte"
+        android:hint="@string/hint_commentaire"
+        android:inputType="textMultiLine"
+        android:maxLines="3"
+        android:minHeight="@dimen/touch_min"
+        android:padding="@dimen/space_s"
+        android:textColor="@color/khadma_on_surface"
+        android:textColorHint="@color/khadma_text_secondary"
+        android:textSize="@dimen/text_body" />
+</LinearLayout>

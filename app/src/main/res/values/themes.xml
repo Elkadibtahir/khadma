@@ -1,0 +1,21 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.Khadma" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/khadma_primary</item>
+        <item name="colorOnPrimary">@color/khadma_on_primary</item>
+        <item name="colorSecondary">@color/khadma_secondary</item>
+        <item name="colorOnSecondary">@color/khadma_on_secondary</item>
+        <item name="colorSurface">@color/khadma_surface</item>
+        <item name="colorOnSurface">@color/khadma_on_surface</item>
+        <item name="colorError">@color/khadma_error</item>
+        <item name="colorOnError">@color/khadma_on_error</item>
+        <item name="android:colorBackground">@color/khadma_background</item>
+        <item name="android:windowBackground">@color/khadma_background</item>
+        <item name="android:textColorPrimary">@color/khadma_on_surface</item>
+        <item name="android:textColorSecondary">@color/khadma_text_secondary</item>
+        <item name="android:statusBarColor">@color/khadma_background</item>
+        <item name="android:navigationBarColor">@color/khadma_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.Khadma" parent="Base.Theme.Khadma" />
+</resources>

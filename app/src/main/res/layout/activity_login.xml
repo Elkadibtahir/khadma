@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_login_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/khadma_background"
+    android:fitsSystemWindows="true"
+    tools:context=".ui.LoginActivity">
+
+    <ScrollView
+        android:id="@+id/scroll_login"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="@dimen/space_l">
+
+            <ImageView
+                android:layout_width="@dimen/logo_size_small"
+                android:layout_height="@dimen/logo_size_small"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/cd_logo_khadma"
+                android:src="@drawable/ic_khadma_logo" />
+
+            <TextView
+                android:id="@+id/tv_login_titre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:gravity="center_horizontal"
+                android:text="@string/title_login"
+                android:textColor="@color/khadma_on_surface"
+                android:textSize="@dimen/text_title"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_login_sous_titre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:gravity="center_horizontal"
+                android:text="@string/subtitle_login"
+                android:textColor="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <EditText
+                android:id="@+id/et_login_email"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:hint="@string/hint_email"
+                android:inputType="textEmailAddress"
+                android:maxLines="1"
+                android:minHeight="@dimen/touch_min"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <EditText
+                android:id="@+id/et_login_mot_de_passe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/hint_mot_de_passe"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:minHeight="@dimen/touch_min"
+                android:saveEnabled="false"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="@string/label_role_demo"
+                android:textColor="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_caption" />
+
+            <RadioGroup
+                android:id="@+id/rg_login_role"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rb_login_client"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/role_client"
+                    android:textColor="@color/khadma_on_surface" />
+
+                <RadioButton
+                    android:id="@+id/rb_login_prestataire"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_m"
+                    android:text="@string/role_prestataire"
+                    android:textColor="@color/khadma_on_surface" />
+            </RadioGroup>
+
+            <Button
+                android:id="@+id/btn_login_valider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_login"
+                android:textAllCaps="false" />
+
+            <TextView
+                android:id="@+id/tv_login_inscription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_horizontal"
+                android:padding="@dimen/space_s"
+                android:text="@string/link_login_vers_register"
+                android:textColor="@color/khadma_primary"
+                android:textSize="@dimen/text_body" />
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

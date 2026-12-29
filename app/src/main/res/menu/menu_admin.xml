@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_admin_actualiser"
+        android:title="@string/admin_menu_actualiser"
+        app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/action_admin_filtrer_periode"
+        android:title="@string/admin_menu_filtrer_periode"
+        app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/action_admin_deconnexion"
+        android:title="@string/admin_menu_deconnexion"
+        app:showAsAction="never" />
+</menu>

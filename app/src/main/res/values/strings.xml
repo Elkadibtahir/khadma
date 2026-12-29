@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Khadma</string>
+    <string name="slogan">Services locaux de confiance</string>
+    <string name="cd_logo_khadma">Logo Khadma</string>
+
+    <string name="title_login">Connexion</string>
+    <string name="subtitle_login">Accédez à votre espace Khadma</string>
+    <string name="hint_email">Adresse e-mail</string>
+    <string name="hint_mot_de_passe">Mot de passe</string>
+    <string name="label_role_demo">Rôle (démo)</string>
+    <string name="role_client">Client</string>
+    <string name="role_prestataire">Prestataire</string>
+    <string name="btn_login">Se connecter</string>
+    <string name="link_login_vers_register">Pas encore de compte ? Créer un compte</string>
+
+    <string name="title_register">Inscription</string>
+    <string name="subtitle_register">Créez votre compte Khadma</string>
+    <string name="hint_nom">Nom complet</string>
+    <string name="hint_confirmation">Confirmer le mot de passe</string>
+    <string name="btn_register_creer">Créer mon compte</string>
+    <string name="link_register_vers_login">Déjà inscrit ? Se connecter</string>
+
+    <string name="title_accueil">Accueil</string>
+    <string name="accueil_bienvenue">Bienvenue, %1$s !</string>
+    <string name="accueil_role">Rôle : %1$s</string>
+    <string name="accueil_email">E-mail : %1$s</string>
+    <string name="accueil_identifiant">Identifiant : %1$s</string>
+    <string name="accueil_client_titre">Espace client</string>
+    <string name="accueil_client_description">Recherchez un plombier, un électricien ou un technicien, puis réservez votre créneau.</string>
+    <string name="accueil_prestataire_titre">Espace prestataire</string>
+    <string name="accueil_prestataire_description">Gérez vos disponibilités, vos réservations et vos échanges avec les clients.</string>
+    <string name="utilisateur_par_defaut">Utilisateur</string>
+    <string name="valeur_inconnue">Non renseigné</string>
+
+    <string name="menu_deconnexion">Se déconnecter</string>
+    <string name="dialog_deconnexion_titre">Déconnexion</string>
+    <string name="dialog_deconnexion_message">Voulez-vous vraiment vous déconnecter ?</string>
+    <string name="btn_deconnecter">Se déconnecter</string>
+    <string name="btn_annuler">Annuler</string>
+
+    <string name="error_email_requis">Veuillez saisir votre adresse e-mail.</string>
+    <string name="error_email_invalide">Adresse e-mail invalide.</string>
+    <string name="error_mot_de_passe_requis">Veuillez saisir votre mot de passe.</string>
+    <string name="error_mot_de_passe_court">Le mot de passe doit contenir au moins 6 caractères.</string>
+    <string name="error_nom_requis">Veuillez saisir votre nom.</string>
+    <string name="error_confirmation_requise">Veuillez confirmer le mot de passe.</string>
+    <string name="error_confirmation_differente">Les mots de passe ne correspondent pas.</string>
+    <string name="error_email_deja_utilise">Cette adresse e-mail est déjà utilisée.</string>
+    <string name="error_creation_compte_impossible">Impossible de créer le compte pour le moment. Veuillez réessayer.</string>
+
+    <string name="title_catalogue">Catalogue des prestataires</string>
+    <string name="title_provider_detail">Fiche prestataire</string>
+    <string name="btn_accueil_catalogue">Voir le catalogue des prestataires</string>
+    <string name="btn_accueil_mes_reservations">Mes réservations</string>
+    <string name="btn_accueil_mes_disponibilites">Gérer mes disponibilités</string>
+    <string name="label_catalogue_categorie">Catégorie</string>
+    <string name="label_catalogue_tri">Trier par</string>
+    <string name="catalogue_localisation_en_cours">Recherche de votre position…</string>
+    <string name="catalogue_localisation_requise">Autorisation de localisation requise pour trier par distance.</string>
+    <string name="catalogue_localisation_refusee">Localisation refusée : le catalogue reste disponible, sans tri par distance.</string>
+    <string name="catalogue_localisation_gps_desactive">GPS désactivé : activez la localisation pour trier par distance.</string>
+    <string name="catalogue_localisation_indisponible">Position introuvable : le catalogue reste disponible, sans tri par distance.</string>
+    <string name="catalogue_localisation_activee">Position détectée : %1$.4f, %2$.4f</string>
+    <string name="btn_catalogue_autoriser_localisation">Autoriser</string>
+    <string name="btn_catalogue_activer_localisation">Activer le GPS</string>
+    <string name="btn_catalogue_reessayer">Réessayer</string>
+    <string name="catalogue_vide">Aucun prestataire trouvé pour cette sélection.</string>
+    <string name="catalogue_erreur_chargement">Impossible de charger le catalogue. Veuillez réessayer.</string>
+    <string name="catalogue_item_note_format">★ %1$.1f (%2$d avis)</string>
+    <string name="catalogue_item_nouveau">Nouveau</string>
+    <string name="catalogue_item_distance_format">À %1$.1f km</string>
+    <string name="catalogue_item_distance_proche">À moins d’1 km</string>
+    <string name="catalogue_item_zone_format">Zone : %1$s</string>
+    <string name="detail_note_format">Note : %1$.1f / 5 (%2$d avis)</string>
+    <string name="detail_nouveau">Nouveau prestataire</string>
+    <string name="detail_metier_format">Métier : %1$s</string>
+    <string name="detail_ville_format">Ville : %1$s</string>
+    <string name="detail_zone_format">Zone d’intervention : %1$s</string>
+    <string name="detail_telephone_format">Téléphone : %1$s</string>
+    <string name="detail_email_format">E-mail : %1$s</string>
+    <string name="detail_contact_titre">Contact</string>
+    <string name="detail_presentation_titre">Présentation</string>
+    <string name="detail_introuvable">Prestataire introuvable.</string>
+
+    <string-array name="catalogue_categories">
+        <item>Tous les métiers</item>
+        <item>Plomberie</item>
+        <item>Électricité</item>
+        <item>Technicien</item>
+    </string-array>
+
+    <string-array name="catalogue_tri_avec_distance">
+        <item>Distance (croissante)</item>
+        <item>Note (décroissante)</item>
+        <item>Nom (A → Z)</item>
+    </string-array>
+
+    <string-array name="catalogue_tri_sans_distance">
+        <item>Note (décroissante)</item>
+        <item>Nom (A → Z)</item>
+    </string-array>
+
+    <string name="title_disponibilite">Mes disponibilités</string>
+    <string name="title_reservation">Réserver un créneau</string>
+    <string name="title_mes_reservations">Mes réservations</string>
+
+    <string name="btn_disponibilite_ajouter">Ajouter une disponibilité</string>
+    <string name="btn_reserver">Réserver ce créneau</string>
+    <string name="btn_annuler_reservation">Annuler la réservation</string>
+
+    <string name="label_date">Date</string>
+    <string name="label_heure_debut">Heure de début</string>
+    <string name="label_heure_fin">Heure de fin</string>
+    <string name="label_statut">Statut</string>
+    <string name="label_prestataire">Prestataire</string>
+    <string name="label_client">Client</string>
+    <string name="label_adresse">Adresse</string>
+
+    <string name="statut_libre_display">Libre</string>
+    <string name="statut_reserve_display">Réservé</string>
+    <string name="statut_en_attente_display">En attente</string>
+    <string name="statut_confirmee_display">Confirmée</string>
+    <string name="statut_terminee_display">Terminée</string>
+    <string name="statut_annulee_display">Annulée</string>
+
+    <string name="khadma_error_champ_requis">Ce champ est requis.</string>
+    <string name="khadma_error_date_passe">La date ne peut pas être dans le passé.</string>
+    <!-- <string name="khadma_error_heure_invalide">L'heure de fin doit être après l'heure de début.</string> -->
+    <string name="khadma_error_conflit_creneau">Un créneau existe déjà sur cette plage horaire.</string>
+    <!-- <string name="khadma_error_creneau_indisponible">Ce créneau n'est plus disponible.</string> -->
+
+    <string name="khadma_dialog_suppression_titre">Supprimer la disponibilité</string>
+    <string name="khadma_dialog_suppression_message">Voulez-vous vraiment supprimer cette disponibilité ?</string>
+    <string name="khadma_dialog_annulation_titre">Annuler la réservation</string>
+    <string name="khadma_dialog_annulation_message">Voulez-vous vraiment annuler cette réservation ?</string>
+
+    <string name="khadma_msg_disponibilite_ajoutee">Disponibilité ajoutée.</string>
+    <string name="khadma_msg_disponibilite_modifiee">Disponibilité modifiée.</string>
+    <string name="khadma_msg_disponibilite_supprimee">Disponibilité supprimée.</string>
+    <string name="khadma_msg_reservation_creee">Réservation créée avec succès.</string>
+    <string name="khadma_msg_reservation_annulee">Réservation annulée.</string>
+
+    <string name="khadma_disponibilite_vide">Aucune disponibilité configurée pour le moment.</string>
+    <string name="khadma_reservation_vide">Aucune réservation pour le moment.</string>
+
+    <string name="khadma_item_disponibilite_format">%1$s de %2$s à %3$s — %4$s</string>
+    <string name="khadma_item_reservation_format">%1$s — %2$s de %3$s à %4$s</string>
+    <string name="khadma_item_reservation_statut_format">Statut : %1$s</string>
+
+    <string name="title_messagerie">Messagerie</string>
+    <string name="title_avis">Avis et évaluations</string>
+    <string name="hint_message">Écrivez un message…</string>
+    <string name="btn_envoyer">Envoyer</string>
+    <string name="label_note">Note (1 à 5)</string>
+    <string name="label_commentaire">Votre commentaire</string>
+    <string name="hint_commentaire">Décrivez votre expérience</string>
+    <string name="btn_noter">Déposer l’avis</string>
+    <string name="msg_message_envoye">Message envoyé.</string>
+    <string name="msg_avis_depose">Avis déposé avec succès.</string>
+    <string name="dialog_supprimer_message_titre">Supprimer le message</string>
+    <string name="dialog_supprimer_message_message">Voulez-vous vraiment supprimer ce message ?</string>
+    <string name="dialog_supprimer_avis_titre">Supprimer l’avis</string>
+    <string name="dialog_supprimer_avis_message">Voulez-vous vraiment supprimer cet avis ?</string>
+    <string name="error_message_requis">Veuillez saisir un message.</string>
+    <string name="error_note_invalide">La note doit être comprise entre 1 et 5.</string>
+    <string name="item_message_lu">Lu</string>
+    <string name="item_message_non_lu">Non lu</string>
+    <string name="item_avis_note_format">Note : %1$.0f / 5</string>
+    <string name="khadma_messagerie_vide">Aucun message pour cette réservation.</string>
+    <string name="khadma_avis_vide">Aucun avis pour ce prestataire.</string>
+    <string name="btn_ouvrir_messagerie">Envoyer un message</string>
+    <string name="btn_ouvrir_avis">Laisser un avis</string>
+
+    <string name="menu_filtrer">Filtrer</string>
+    <string name="menu_rafraichir">Actualiser</string>
+    <string name="menu_changer_role">Changer de rôle</string>
+    <string name="menu_aide">Aide</string>
+    <string name="menu_appeler">Appeler le prestataire</string>
+    <string name="api_sync_en_cours">Synchronisation en cours…</string>
+    <string name="api_sync_ok">Synchronisation terminée.</string>
+    <string name="api_sync_echec">Serveur indisponible. Données locales affichées.</string>
+    <string name="error_network_timeout">Délai de dépassement du serveur.</string>
+    <string name="error_network_http">Erreur serveur HTTP.</string>
+    <string name="aide_titre">Aide Khadma</string>
+    <string name="aide_message">Khadma vous permet de trouver des prestataires locaux, réserver des créneaux, échanger par messagerie et laisser des avis.</string>
+    <string name="role_change_confirm">Passer en tant que %1$s ?</string>
+    <string name="network_available">Réseau disponible</string>
+    <string name="network_unavailable">Réseau indisponible</string>
+    <string name="btn_appeler_prestataire">Appeler</string>
+    <string name="btn_partager">Partager</string>
+
+    <string name="title_admin_dashboard">Tableau de bord Admin</string>
+    <string name="admin_bienvenue">Bonjour, %1$s !</string>
+    <string name="admin_compteurs">Compteurs</string>
+    <string name="admin_compteur_clients">Clients</string>
+    <string name="admin_compteur_prestataires">Prestataires</string>
+    <string name="admin_compteur_en_attente">En attente</string>
+    <string name="admin_compteur_approuves">Approuvés</string>
+    <string name="admin_compteur_reservations">Réservations</string>
+    <string name="admin_actions_rapides">Actions rapides</string>
+    <string name="admin_action_gestion_prestataires">Gérer les prestataires</string>
+    <string name="admin_action_gestion_utilisateurs">Gérer les utilisateurs</string>
+    <string name="admin_action_gestion_reservations">Superviser les réservations</string>
+    <string name="admin_action_moderation">Modérer avis et messages</string>
+    <string name="admin_action_categories">Gérer les catégories</string>
+    <string name="admin_action_approuver">Approuver</string>
+    <string name="admin_action_refuser">Refuser</string>
+    <string name="admin_action_suspendre">Suspendre</string>
+    <string name="admin_action_reactiver">Réactiver</string>
+    <string name="admin_action_modifier">Modifier</string>
+    <string name="admin_action_supprimer">Supprimer</string>
+    <string name="admin_menu_deconnexion">Déconnexion</string>
+    <string name="admin_dialog_confirmer_suppression_titre">Supprimer</string>
+    <string name="admin_dialog_confirmer_suppression_message">Voulez-vous vraiment supprimer cet élément ?</string>
+    <string name="admin_dialog_refuser_message">Motif du refus :</string>
+    <string name="admin_btn_motif_valider">Valider</string>
+    <string name="admin_msg_prestataire_approuve">Prestataire approuvé.</string>
+    <string name="admin_msg_prestataire_refuse">Prestataire refusé.</string>
+    <string name="admin_msg_prestataire_suspendu">Prestataire suspendu.</string>
+    <string name="admin_msg_prestataire_reactive">Prestataire réactivé.</string>
+    <string name="admin_msg_prestataire_supprime">Prestataire supprimé.</string>
+    <string name="admin_msg_utilisateur_supprime">Utilisateur supprimé.</string>
+    <string name="admin_msg_categorie_ajoutee">Catégorie ajoutée.</string>
+    <string name="admin_msg_categorie_modifiee">Catégorie modifiée.</string>
+    <string name="admin_msg_categorie_supprimee">Catégorie supprimée.</string>
+    <string name="provider_pending_titre">Profil en attente</string>
+    <string name="provider_pending_message">Votre demande de prestataire est en cours de vérification par ladministration.</string>
+    <string name="provider_pending_detail">Vous serez notifié dès que votre profil sera approuvé.</string>
+
+    <string name="admin_statut_tous">Tous</string>
+    <string name="admin_statut_en_attente">En attente</string>
+    <string name="admin_statut_approuves">Approuvés</string>
+    <string name="admin_statut_refuses">Refusés</string>
+    <string name="admin_statut_suspendus">Suspendus</string>
+    <string name="admin_statut_libelle_en_attente">En attente</string>
+    <string name="admin_statut_libelle_approuve">Approuvé</string>
+    <string name="admin_statut_libelle_refuse">Refusé</string>
+    <string name="admin_statut_libelle_suspendu">Suspendu</string>
+    <string name="admin_dialog_refuser_titre">Refuser %1$s</string>
+    <string name="admin_action_ajouter_categorie">Ajouter une catégorie</string>
+
+    <string name="admin_section_kpi">Indicateurs cles</string>
+    <string name="admin_kpi_utilisateurs_totaux">Utilisateurs totaux</string>
+    <string name="admin_kpi_clients">Clients</string>
+    <string name="admin_kpi_prestataires">Prestataires</string>
+    <string name="admin_kpi_actifs">Actifs</string>
+    <string name="admin_kpi_suspendus">Suspendus</string>
+    <string name="admin_kpi_reservations_totales">Reservations totales</string>
+    <string name="admin_kpi_reservations_en_attente">En attente</string>
+    <string name="admin_kpi_reservations_confirmees">Confirmees</string>
+    <string name="admin_kpi_reservations_terminees">Terminees</string>
+    <string name="admin_kpi_reservations_annulees">Annulees</string>
+    <string name="admin_kpi_taux_confirmation">Taux de confirmation</string>
+    <string name="admin_kpi_note_moyenne_globale">Note moyenne globale</string>
+    <string name="admin_kpi_nombre_avis">Nombre d&#39;avis</string>
+    <string name="admin_kpi_nombre_messages">Messages échanges</string>
+
+    <string name="admin_section_filtre">Filtre temporel</string>
+    <string name="admin_filtre_temporel">Periode</string>
+    <string name="admin_filtre_aujourdhui">Aujourd&#39;hui</string>
+    <string name="admin_filtre_7_jours">7 jours</string>
+    <string name="admin_filtre_30_jours">30 jours</string>
+    <string name="admin_filtre_tout">Tout</string>
+
+    <string name="admin_section_repartition">Repartition</string>
+    <string name="admin_repartition_reservations">Reservations par statut</string>
+    <string name="admin_repartition_prestataires">Prestataires par statut</string>
+    <string name="admin_top_prestataires">Top prestataires</string>
+    <string name="admin_top_note">Mieux notés</string>
+    <string name="admin_top_reservations">Plus réservés</string>
+
+    <string name="admin_section_actions">Actions rapides &amp; File de priorité</string>
+    <string name="admin_file_priorite">Prestataires en attente</string>
+    <string name="admin_actions_dernieres">Dernières réservations</string>
+    <string name="admin_actions_derniers_avis">Derniers avis</string>
+
+    <string name="admin_section_journal">Journal d'activité récent</string>
+    <string name="admin_journal_vide">Aucune activité récente.</string>
+
+    <string name="admin_menu_actualiser">Actualiser</string>
+    <string name="admin_menu_filtrer_periode">Filtrer par période</string>
+
+    <string name="admin_aucun_prestataire">Aucun prestataire approuvé</string>
+    <string name="admin_ajouter_service">Ajouter un service</string>
+    <string name="admin_actualiser_donnees">Actualiser les données</string>
+</resources>

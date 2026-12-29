@@ -1,0 +1,45 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Gradle files
+.gradle/
+build/
+*/build/
+
+# Local configuration file (sensitive)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Log files
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Kotlin
+*.class
+
+# External native build
+.cxx/
+.externalNativeBuild/
+
+# Captures
+captures/
+
+# Secrets / signing / environment
+*.jks
+*.keystore
+keystore.properties
+.env
+
+# Firebase / Google services (keep out if sensitive)
+google-services.json
+google-services-debug.json

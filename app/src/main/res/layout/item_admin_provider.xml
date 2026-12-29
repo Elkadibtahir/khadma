@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/space_m"
+    android:paddingBottom="@dimen/space_s">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_carte"
+        android:foreground="?attr/selectableItemBackground"
+        android:orientation="vertical"
+        android:padding="@dimen/space_m">
+
+        <TextView
+            android:id="@+id/tv_admin_provider_nom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/khadma_on_surface"
+            android:textSize="@dimen/text_subtitle"
+            android:textStyle="bold"
+            tools:text="Youssef El Amrani" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_admin_provider_metier"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/khadma_primary"
+                android:textSize="@dimen/text_caption"
+                android:textStyle="bold"
+                tools:text="Plomberie" />
+
+            <TextView
+                android:id="@+id/tv_admin_provider_ville"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_s"
+                android:textColor="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_caption"
+                tools:text="Casablanca" />
+
+            <TextView
+                android:id="@+id/tv_admin_provider_statut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_s"
+                android:textColor="@color/khadma_secondary"
+                android:textSize="@dimen/text_caption"
+                tools:text="En attente" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

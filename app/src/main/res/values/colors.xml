@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="khadma_primary">#0F766E</color>
+    <color name="khadma_on_primary">#FFFFFF</color>
+    <color name="khadma_secondary">#B45309</color>
+    <color name="khadma_on_secondary">#FFFFFF</color>
+    <color name="khadma_background">#F8FAFC</color>
+    <color name="khadma_surface">#FFFFFF</color>
+    <color name="khadma_on_surface">#0F172A</color>
+    <color name="khadma_text_secondary">#475569</color>
+    <color name="khadma_outline">#CBD5E1</color>
+    <color name="khadma_error">#B91C1C</color>
+    <color name="khadma_on_error">#FFFFFF</color>
+</resources>

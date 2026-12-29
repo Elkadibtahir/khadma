@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/space_m"
+    android:paddingBottom="@dimen/space_s">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_carte"
+        android:foreground="?attr/selectableItemBackground"
+        android:orientation="vertical"
+        android:padding="@dimen/space_m">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_admin_avis_client"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/khadma_on_surface"
+                android:textSize="@dimen/text_subtitle"
+                android:textStyle="bold"
+                tools:text="Sarah Bernard" />
+
+            <TextView
+                android:id="@+id/tv_admin_avis_note"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/khadma_secondary"
+                android:textSize="@dimen/text_caption"
+                android:textStyle="bold"
+                tools:text="Note : 5 / 5" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_admin_avis_commentaire"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:textColor="@color/khadma_on_surface"
+            android:textSize="@dimen/text_body"
+            tools:text="Excellent prestataire." />
+
+        <TextView
+            android:id="@+id/tv_admin_avis_prestataire"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:textColor="@color/khadma_text_secondary"
+            android:textSize="@dimen/text_caption"
+            tools:text="Youssef El Amrani" />
+    </LinearLayout>
+</LinearLayout>
