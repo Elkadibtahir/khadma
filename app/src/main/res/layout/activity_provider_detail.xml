@@ -129,6 +129,15 @@
                     android:textAllCaps="false" />
             </LinearLayout>
 
+            <Button
+                android:id="@+id/btn_detail_reserver"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_reserver"
+                android:textAllCaps="false" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

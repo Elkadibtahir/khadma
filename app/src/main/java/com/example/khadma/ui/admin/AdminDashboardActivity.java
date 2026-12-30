@@ -2,26 +2,24 @@ package com.example.khadma.ui.admin;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ProgressBar;
-import android.widget.SimpleCursorAdapter;
 import android.widget.Spinner;
-import android.widget.TableLayout;
-import android.widget.TableRow;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
@@ -36,12 +34,14 @@ import com.example.khadma.data.UtilisateurDao;
 import com.example.khadma.util.IntentKeys;
 import com.example.khadma.util.SessionManager;
 
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class AdminDashboardActivity extends AppCompatActivity {
 
@@ -51,6 +51,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private static final int FILTRE_7_JOURS = 1;
     private static final int FILTRE_30_JOURS = 2;
     private static final int FILTRE_TOUT = 3;
+    private static final int NB_MOIS_GRAPHIQUE = 6;
 
     private KhadmaDbHelper dbHelper;
     private UtilisateurDao utilisateurDao;
@@ -61,21 +62,17 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private Spinner spinnerFiltreTemporel;
     private ProgressBar progressChargement;
-    private TableLayout tableKpi;
+    private LinearLayout containerKpi;
     private LinearLayout gridActionsRapides;
-    private ListView listeTopPrestataires;
-    private ListView listeJournalActivite;
+    private DonutChartView donutReservations;
+    private DonutChartView donutPrestataires;
+    private LinearLayout legendeReservations;
+    private LinearLayout legendePrestataires;
+    private BarChartView barReservationsMois;
+    private BarChartView barNotes;
+    private LinearLayout containerTopPrestataires;
+    private LinearLayout containerJournalActivite;
     private TextView tvJournalVide;
-
-    // Barres de progression réservations
-    private ProgressBar progresReservationsEnAttente;
-    private ProgressBar progresReservationsConfirmees;
-    private TextView txtReservationsEnAttente;
-    private TextView txtReservationsConfirmees;
-
-    // Barres de progression prestataires
-    private ProgressBar progresPrestatairesEnAttente;
-    private TextView txtPrestatairesEnAttente;
 
     private int filtreActuel = FILTRE_TOUT;
     private final Handler handlerPrincipal = new Handler(Looper.getMainLooper());
@@ -96,19 +93,17 @@ public class AdminDashboardActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.toolbar);
         spinnerFiltreTemporel = findViewById(R.id.spinner_admin_filtre_temporel);
         progressChargement = findViewById(R.id.progress_admin_dashboard);
-        tableKpi = findViewById(R.id.table_kpi);
+        containerKpi = findViewById(R.id.container_kpi);
         gridActionsRapides = findViewById(R.id.grid_actions_rapides);
-        listeTopPrestataires = findViewById(R.id.liste_top_prestataires);
-        listeJournalActivite = findViewById(R.id.liste_journal_activite);
+        donutReservations = findViewById(R.id.donut_reservations);
+        donutPrestataires = findViewById(R.id.donut_prestataires);
+        legendeReservations = findViewById(R.id.legende_reservations);
+        legendePrestataires = findViewById(R.id.legende_prestataires);
+        barReservationsMois = findViewById(R.id.bar_reservations_mois);
+        barNotes = findViewById(R.id.bar_notes);
+        containerTopPrestataires = findViewById(R.id.container_top_prestataires);
+        containerJournalActivite = findViewById(R.id.container_journal_activite);
         tvJournalVide = findViewById(R.id.tv_admin_journal_vide);
-
-        progresReservationsEnAttente = findViewById(R.id.progres_reservations_en_attente);
-        progresReservationsConfirmees = findViewById(R.id.progres_reservations_confirmees);
-        txtReservationsEnAttente = findViewById(R.id.txt_reservations_en_attente);
-        txtReservationsConfirmees = findViewById(R.id.txt_reservations_confirmees);
-
-        progresPrestatairesEnAttente = findViewById(R.id.progres_prestataires_en_attente);
-        txtPrestatairesEnAttente = findViewById(R.id.txt_prestataires_en_attente);
 
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
@@ -123,7 +118,15 @@ public class AdminDashboardActivity extends AppCompatActivity {
         TextView tvBienvenue = findViewById(R.id.tv_admin_bienvenue);
         tvBienvenue.setText(getString(R.string.admin_bienvenue, nom));
 
-        // Spinner filtre temporel
+        String texteVide = getString(R.string.admin_chart_aucune_donnee);
+        String libelleTotal = getString(R.string.admin_chart_total);
+        donutReservations.setCentreSousTitre(libelleTotal);
+        donutPrestataires.setCentreSousTitre(libelleTotal);
+        barReservationsMois.setCouleurBarres(getColor(R.color.khadma_primary));
+        barReservationsMois.setTexteVide(texteVide);
+        barNotes.setCouleurBarres(getColor(R.color.khadma_secondary));
+        barNotes.setTexteVide(texteVide);
+
         String[] filtres = {
                 getString(R.string.admin_filtre_aujourdhui),
                 getString(R.string.admin_filtre_7_jours),
@@ -138,6 +141,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
         spinnerFiltreTemporel.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position == filtreActuel) {
+                    return;
+                }
                 filtreActuel = position;
                 chargerDashboard();
             }
@@ -147,10 +153,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
             }
         });
 
-        // Actions rapides
         configurerActionsRapides();
-
-        chargerDashboard();
     }
 
     private void configurerActionsRapides() {
@@ -177,7 +180,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 0, 0, getResources().getDimensionPixelSize(R.dimen.space_s));
+        params.setMargins(0, 0, 0, dim(R.dimen.space_s));
         btn.setLayoutParams(params);
         btn.setBackgroundResource(android.R.drawable.btn_default);
         btn.setOnClickListener(v -> {
@@ -200,25 +203,28 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 String dateDebut = dates[0];
                 String dateFin = dates[1];
 
-                // KPI Utilisateurs
                 int totalUtilisateurs = compterTousUtilisateurs();
                 int totalClients = utilisateurDao.compterParRole(SessionManager.ROLE_CLIENT);
                 int totalPrestataires = prestataireDao.compter();
                 int prestatairesSuspendus = prestataireDao.compterParStatut(
                         KhadmaContract.PRESTATIAIRE_STATUT_SUSPENDU);
 
-                // KPI Prestataires par statut (filtré par date de création)
                 int prestatairesEnAttente = prestataireDao.compterParStatutAvecDate(
                         KhadmaContract.PRESTATIAIRE_STATUT_EN_ATTENTE, dateDebut, dateFin);
                 int prestatairesApprouves = prestataireDao.compterParStatutAvecDate(
                         KhadmaContract.PRESTATIAIRE_STATUT_APPROUVE, dateDebut, dateFin);
+                int prestatairesSuspendusFiltre = prestataireDao.compterParStatutAvecDate(
+                        KhadmaContract.PRESTATIAIRE_STATUT_SUSPENDU, dateDebut, dateFin);
+                int prestatairesRefuses = prestataireDao.compterParStatutAvecDate(
+                        KhadmaContract.PRESTATIAIRE_STATUT_REFUSE, dateDebut, dateFin);
 
-                // KPI Réservations (filtré par date_reservation)
                 int reservationsTotales = reservationDao.compterTousAvecDate(dateDebut, dateFin);
                 int reservationsEnAttente = reservationDao.compterParStatutAvecDate(
                         KhadmaContract.STATUT_EN_ATTENTE, dateDebut, dateFin);
                 int reservationsConfirmees = reservationDao.compterParStatutAvecDate(
                         KhadmaContract.STATUT_ACCEPTEE, dateDebut, dateFin);
+                int reservationsRefusees = reservationDao.compterParStatutAvecDate(
+                        KhadmaContract.STATUT_REFUSEE, dateDebut, dateFin);
                 int reservationsTerminees = reservationDao.compterParStatutAvecDate(
                         KhadmaContract.STATUT_TERMINEE, dateDebut, dateFin);
                 int reservationsAnnulees = reservationDao.compterParStatutAvecDate(
@@ -228,18 +234,59 @@ public class AdminDashboardActivity extends AppCompatActivity {
                         ? (double) reservationsConfirmees / reservationsTotales * 100
                         : 0;
 
-                // KPI Qualité
                 double noteMoyenneGlobale = avisDao.calculerNoteMoyenneGlobaleAvecDate(dateDebut, dateFin);
                 int nombreAvis = avisDao.compterAvisAvecDate(dateDebut, dateFin);
                 int nombreMessages = messageDao.compterTousAvecDate(dateDebut, dateFin);
 
-                final DashboardStats stats = new DashboardStats(
-                        totalUtilisateurs, totalClients, totalPrestataires, prestatairesSuspendus,
-                        prestatairesEnAttente, prestatairesApprouves,
-                        reservationsTotales, reservationsEnAttente, reservationsConfirmees,
-                        reservationsTerminees, reservationsAnnulees, tauxConfirmation,
-                        noteMoyenneGlobale, nombreAvis, nombreMessages
-                );
+                int[] notesDistribution = avisDao.repartitionNotesAvecDate(dateDebut, dateFin);
+
+                Map<String, Integer> reservationsParMois = reservationDao.compterParMois(NB_MOIS_GRAPHIQUE);
+                int nbMois = reservationsParMois.size();
+                String[] moisLabels = new String[nbMois];
+                float[] moisValeurs = new float[nbMois];
+                SimpleDateFormat cleMois = new SimpleDateFormat("yyyy-MM", Locale.US);
+                SimpleDateFormat libelleMois = new SimpleDateFormat("MMM", Locale.FRENCH);
+                int index = 0;
+                for (Map.Entry<String, Integer> entree : reservationsParMois.entrySet()) {
+                    String libelle = "";
+                    try {
+                        Date dateMois = cleMois.parse(entree.getKey());
+                        if (dateMois != null) {
+                            libelle = libelleMois.format(dateMois);
+                        }
+                    } catch (ParseException e) {
+                        Log.w(TAG, "Mois invalide: " + entree.getKey(), e);
+                    }
+                    if (!libelle.isEmpty()) {
+                        libelle = Character.toUpperCase(libelle.charAt(0)) + libelle.substring(1);
+                    }
+                    moisLabels[index] = libelle;
+                    moisValeurs[index] = entree.getValue();
+                    index++;
+                }
+
+                final DashboardStats stats = new DashboardStats();
+                stats.totalUtilisateurs = totalUtilisateurs;
+                stats.totalClients = totalClients;
+                stats.totalPrestataires = totalPrestataires;
+                stats.prestatairesSuspendus = prestatairesSuspendus;
+                stats.prestatairesEnAttente = prestatairesEnAttente;
+                stats.prestatairesApprouves = prestatairesApprouves;
+                stats.prestatairesSuspendusFiltre = prestatairesSuspendusFiltre;
+                stats.prestatairesRefuses = prestatairesRefuses;
+                stats.reservationsTotales = reservationsTotales;
+                stats.reservationsEnAttente = reservationsEnAttente;
+                stats.reservationsConfirmees = reservationsConfirmees;
+                stats.reservationsRefusees = reservationsRefusees;
+                stats.reservationsTerminees = reservationsTerminees;
+                stats.reservationsAnnulees = reservationsAnnulees;
+                stats.tauxConfirmation = tauxConfirmation;
+                stats.noteMoyenneGlobale = noteMoyenneGlobale;
+                stats.nombreAvis = nombreAvis;
+                stats.nombreMessages = nombreMessages;
+                stats.moisLabels = moisLabels;
+                stats.moisValeurs = moisValeurs;
+                stats.notesDistribution = notesDistribution;
 
                 handlerPrincipal.post(() -> afficherDashboard(stats));
             } catch (Exception e) {
@@ -291,102 +338,222 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void afficherDashboard(DashboardStats stats) {
         progressChargement.setVisibility(View.GONE);
-
-        // Nettoyer et remplir TableLayout KPI
-        tableKpi.removeAllViews();
-
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_utilisateurs_totaux), String.valueOf(stats.totalUtilisateurs));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_clients), String.valueOf(stats.totalClients));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_prestataires), String.valueOf(stats.totalPrestataires));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_actifs),
-                String.valueOf(stats.totalPrestataires - stats.prestatairesSuspendus));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_suspendus), String.valueOf(stats.prestatairesSuspendus));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_reservations_totales), String.valueOf(stats.reservationsTotales));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_reservations_en_attente), String.valueOf(stats.reservationsEnAttente));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_reservations_confirmees), String.valueOf(stats.reservationsConfirmees));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_reservations_terminees), String.valueOf(stats.reservationsTerminees));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_reservations_annulees), String.valueOf(stats.reservationsAnnulees));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_taux_confirmation),
-                String.format(Locale.getDefault(), "%.0f%%", stats.tauxConfirmation));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_note_moyenne_globale),
-                String.format(Locale.getDefault(), "%.1f / 5", stats.noteMoyenneGlobale));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_nombre_avis), String.valueOf(stats.nombreAvis));
-        ajouterLigneKpi(tableKpi,
-                getString(R.string.admin_kpi_nombre_messages), String.valueOf(stats.nombreMessages));
-
-        // Barres de progression réservations
-        if (stats.reservationsTotales > 0) {
-            int pctEnAttente = (int) ((double) stats.reservationsEnAttente / stats.reservationsTotales * 100);
-            int pctConfirmees = (int) ((double) stats.reservationsConfirmees / stats.reservationsTotales * 100);
-            progresReservationsEnAttente.setProgress(pctEnAttente);
-            progresReservationsConfirmees.setProgress(pctConfirmees);
-            txtReservationsEnAttente.setText(pctEnAttente + "%");
-            txtReservationsConfirmees.setText(pctConfirmees + "%");
-        } else {
-            progresReservationsEnAttente.setProgress(0);
-            progresReservationsConfirmees.setProgress(0);
-            txtReservationsEnAttente.setText("0%");
-            txtReservationsConfirmees.setText("0%");
-        }
-
-        // Barre de progression prestataires en attente
-        if (stats.totalPrestataires > 0) {
-            int pct = (int) ((double) stats.prestatairesEnAttente / stats.totalPrestataires * 100);
-            progresPrestatairesEnAttente.setProgress(pct);
-            txtPrestatairesEnAttente.setText(pct + "%");
-        } else {
-            progresPrestatairesEnAttente.setProgress(0);
-            txtPrestatairesEnAttente.setText("0%");
-        }
-
-        // Top prestataires (mieux notés)
+        afficherKpiCards(stats);
+        afficherGraphiques(stats);
         afficherTopPrestataires();
-
-        // Journal d'activité récent (simulé depuis les données récentes)
         afficherJournalActivite();
     }
 
-    private void ajouterLigneKpi(TableLayout table, String libelle, String valeur) {
-        TableRow row = new TableRow(this);
-        row.setLayoutParams(new TableLayout.LayoutParams(
-                TableLayout.LayoutParams.MATCH_PARENT,
-                TableLayout.LayoutParams.WRAP_CONTENT));
-        row.setPadding(0, getResources().getDimensionPixelSize(R.dimen.space_xs), 0, 0);
+    private void afficherKpiCards(DashboardStats stats) {
+        containerKpi.removeAllViews();
 
-        TextView tvLibelle = new TextView(this);
-        tvLibelle.setText(libelle);
-        tvLibelle.setTextColor(getColor(R.color.khadma_text_secondary));
-        tvLibelle.setTextSize(14f);
+        List<String[]> cartes = new ArrayList<>();
+        cartes.add(carteKpi(R.string.admin_kpi_utilisateurs_totaux, String.valueOf(stats.totalUtilisateurs)));
+        cartes.add(carteKpi(R.string.admin_kpi_clients, String.valueOf(stats.totalClients)));
+        cartes.add(carteKpi(R.string.admin_kpi_prestataires, String.valueOf(stats.totalPrestataires)));
+        cartes.add(carteKpi(R.string.admin_kpi_actifs,
+                String.valueOf(stats.totalPrestataires - stats.prestatairesSuspendus)));
+        cartes.add(carteKpi(R.string.admin_kpi_suspendus, String.valueOf(stats.prestatairesSuspendus)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_totales, String.valueOf(stats.reservationsTotales)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_en_attente, String.valueOf(stats.reservationsEnAttente)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_confirmees, String.valueOf(stats.reservationsConfirmees)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_refusees, String.valueOf(stats.reservationsRefusees)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_terminees, String.valueOf(stats.reservationsTerminees)));
+        cartes.add(carteKpi(R.string.admin_kpi_reservations_annulees, String.valueOf(stats.reservationsAnnulees)));
+        cartes.add(carteKpi(R.string.admin_kpi_taux_confirmation,
+                String.format(Locale.getDefault(), "%.0f%%", stats.tauxConfirmation)));
+        cartes.add(carteKpi(R.string.admin_kpi_note_moyenne_globale,
+                String.format(Locale.getDefault(), "%.1f / 5", stats.noteMoyenneGlobale)));
+        cartes.add(carteKpi(R.string.admin_kpi_nombre_avis, String.valueOf(stats.nombreAvis)));
+        cartes.add(carteKpi(R.string.admin_kpi_nombre_messages, String.valueOf(stats.nombreMessages)));
+
+        int marge = dim(R.dimen.space_xs);
+        int margeBas = dim(R.dimen.space_s);
+        for (int i = 0; i < cartes.size(); i += 2) {
+            LinearLayout ligne = new LinearLayout(this);
+            ligne.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams lpLigne = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lpLigne.bottomMargin = margeBas;
+            ligne.setLayoutParams(lpLigne);
+
+            LinearLayout.LayoutParams lpGauche = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lpGauche.setMargins(0, 0, marge, 0);
+            ligne.addView(creerCarteKpi(cartes.get(i)), lpGauche);
+
+            if (i + 1 < cartes.size()) {
+                LinearLayout.LayoutParams lpDroite = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                lpDroite.setMargins(marge, 0, 0, 0);
+                ligne.addView(creerCarteKpi(cartes.get(i + 1)), lpDroite);
+            } else {
+                View espace = new View(this);
+                LinearLayout.LayoutParams lpEspace = new LinearLayout.LayoutParams(0, 1, 1f);
+                lpEspace.setMargins(marge, 0, 0, 0);
+                ligne.addView(espace, lpEspace);
+            }
+            containerKpi.addView(ligne);
+        }
+    }
+
+    private String[] carteKpi(int libelleId, String valeur) {
+        return new String[]{getString(libelleId), valeur};
+    }
+
+    private View creerCarteKpi(String[] contenu) {
+        LinearLayout carte = new LinearLayout(this);
+        carte.setOrientation(LinearLayout.VERTICAL);
+        carte.setBackgroundResource(R.drawable.bg_carte);
+        int pad = dim(R.dimen.space_m);
+        carte.setPadding(pad, pad, pad, pad);
+        carte.setMinimumHeight((int) (84 * getResources().getDisplayMetrics().density));
 
         TextView tvValeur = new TextView(this);
-        tvValeur.setText(valeur);
-        tvValeur.setTextColor(getColor(R.color.khadma_on_surface));
-        tvValeur.setTextSize(18f);
-        tvValeur.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvValeur.setGravity(android.view.Gravity.END);
+        tvValeur.setText(contenu[1]);
+        tvValeur.setTextColor(getColor(R.color.khadma_primary));
+        tvValeur.setTextSize(22f);
+        tvValeur.setTypeface(null, Typeface.BOLD);
+        carte.addView(tvValeur);
 
-        row.addView(tvLibelle);
-        row.addView(tvValeur);
-        table.addView(row);
+        TextView tvLibelle = new TextView(this);
+        tvLibelle.setText(contenu[0]);
+        tvLibelle.setTextColor(getColor(R.color.khadma_text_secondary));
+        tvLibelle.setTextSize(13f);
+        LinearLayout.LayoutParams lpLibelle = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpLibelle.topMargin = dim(R.dimen.space_xs);
+        carte.addView(tvLibelle, lpLibelle);
+        return carte;
+    }
+
+    private void afficherGraphiques(DashboardStats stats) {
+        int[] valeursReservations = {
+                stats.reservationsEnAttente,
+                stats.reservationsConfirmees,
+                stats.reservationsRefusees,
+                stats.reservationsTerminees,
+                stats.reservationsAnnulees
+        };
+        int[] couleursReservations = resoudreCouleurs(
+                R.color.khadma_chart_attente,
+                R.color.khadma_chart_acceptee,
+                R.color.khadma_chart_refusee,
+                R.color.khadma_chart_terminee,
+                R.color.khadma_chart_annulee);
+        String[] libellesReservations = {
+                getString(R.string.statut_en_attente_display),
+                getString(R.string.statut_confirmee_display),
+                getString(R.string.statut_refusee_display),
+                getString(R.string.statut_terminee_display),
+                getString(R.string.statut_annulee_display)
+        };
+        donutReservations.setDonnees(versFloats(valeursReservations), couleursReservations);
+        donutReservations.setCentreTexte(String.valueOf(stats.reservationsTotales));
+        afficherLegende(legendeReservations, libellesReservations, valeursReservations, couleursReservations);
+
+        int[] valeursPrestataires = {
+                stats.prestatairesApprouves,
+                stats.prestatairesEnAttente,
+                stats.prestatairesSuspendusFiltre,
+                stats.prestatairesRefuses
+        };
+        int[] couleursPrestataires = resoudreCouleurs(
+                R.color.khadma_chart_acceptee,
+                R.color.khadma_chart_attente,
+                R.color.khadma_chart_annulee,
+                R.color.khadma_chart_refusee);
+        String[] libellesPrestataires = {
+                getString(R.string.admin_statut_libelle_approuve),
+                getString(R.string.admin_statut_libelle_en_attente),
+                getString(R.string.admin_statut_libelle_suspendu),
+                getString(R.string.admin_statut_libelle_refuse)
+        };
+        int totalPrestatairesFiltre = 0;
+        for (int valeur : valeursPrestataires) {
+            totalPrestatairesFiltre += valeur;
+        }
+        donutPrestataires.setDonnees(versFloats(valeursPrestataires), couleursPrestataires);
+        donutPrestataires.setCentreTexte(String.valueOf(totalPrestatairesFiltre));
+        afficherLegende(legendePrestataires, libellesPrestataires, valeursPrestataires, couleursPrestataires);
+
+        barReservationsMois.setDonnees(stats.moisLabels, stats.moisValeurs);
+
+        String[] libellesNotes = new String[5];
+        float[] valeursNotes = new float[5];
+        for (int i = 0; i < 5; i++) {
+            libellesNotes[i] = (i + 1) + "\u2605";
+            valeursNotes[i] = stats.notesDistribution[i];
+        }
+        barNotes.setDonnees(libellesNotes, valeursNotes);
+    }
+
+    private float[] versFloats(int[] valeurs) {
+        float[] resultat = new float[valeurs.length];
+        for (int i = 0; i < valeurs.length; i++) {
+            resultat[i] = valeurs[i];
+        }
+        return resultat;
+    }
+
+    private int[] resoudreCouleurs(int... couleurIds) {
+        int[] resolues = new int[couleurIds.length];
+        for (int i = 0; i < couleurIds.length; i++) {
+            resolues[i] = getColor(couleurIds[i]);
+        }
+        return resolues;
+    }
+
+    private void afficherLegende(LinearLayout conteneur, String[] libelles, int[] valeurs, int[] couleurs) {
+        conteneur.removeAllViews();
+        int total = 0;
+        for (int valeur : valeurs) {
+            total += valeur;
+        }
+        int taillePoint = (int) (10 * getResources().getDisplayMetrics().density);
+        int margeTexte = dim(R.dimen.space_s);
+        int margeLigne = dim(R.dimen.space_xs);
+
+        for (int i = 0; i < libelles.length; i++) {
+            LinearLayout ligne = new LinearLayout(this);
+            ligne.setOrientation(LinearLayout.HORIZONTAL);
+            ligne.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams lpLigne = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lpLigne.bottomMargin = margeLigne;
+            ligne.setLayoutParams(lpLigne);
+
+            View point = new View(this);
+            GradientDrawable fond = new GradientDrawable();
+            fond.setShape(GradientDrawable.OVAL);
+            fond.setColor(couleurs[i]);
+            point.setBackground(fond);
+            ligne.addView(point, new LinearLayout.LayoutParams(taillePoint, taillePoint));
+
+            TextView tv = new TextView(this);
+            String texte;
+            if (total > 0) {
+                double pourcentage = valeurs[i] * 100.0 / total;
+                texte = String.format(Locale.getDefault(), "%s : %d (%.0f%%)",
+                        libelles[i], valeurs[i], pourcentage);
+            } else {
+                texte = String.format(Locale.getDefault(), "%s : 0 (0%%)", libelles[i]);
+            }
+            tv.setText(texte);
+            tv.setTextColor(getColor(R.color.khadma_on_surface));
+            tv.setTextSize(13f);
+            LinearLayout.LayoutParams lpTexte = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lpTexte.leftMargin = margeTexte;
+            ligne.addView(tv, lpTexte);
+
+            conteneur.addView(ligne);
+        }
     }
 
     private void afficherTopPrestataires() {
-        // Récupérer les prestataires approuvés triés par note moyenne
+        containerTopPrestataires.removeAllViews();
         Cursor cursor = prestataireDao.listerApprouves();
-        List<String> items = new ArrayList<>();
         try {
             int idxNom = cursor.getColumnIndexOrThrow(KhadmaContract.COL_NOM);
             int idxMetier = cursor.getColumnIndexOrThrow(KhadmaContract.COL_METIER);
@@ -394,27 +561,75 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
             while (cursor.moveToNext()) {
                 String nom = lireTexte(cursor, idxNom);
+                if (nom == null) {
+                    nom = "";
+                }
                 String metier = lireTexte(cursor, idxMetier);
                 double note = cursor.getDouble(idxNote);
-                items.add(nom + " — " + metier + " (" + String.format(Locale.getDefault(), "%.1f", note) + "/5)");
+
+                LinearLayout carte = new LinearLayout(this);
+                carte.setOrientation(LinearLayout.HORIZONTAL);
+                carte.setGravity(Gravity.CENTER_VERTICAL);
+                carte.setBackgroundResource(R.drawable.bg_carte);
+                int padH = dim(R.dimen.space_m);
+                int padV = dim(R.dimen.space_s);
+                carte.setPadding(padH, padV, padH, padV);
+                LinearLayout.LayoutParams lpCarte = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lpCarte.bottomMargin = dim(R.dimen.space_s);
+                carte.setLayoutParams(lpCarte);
+
+                LinearLayout colonne = new LinearLayout(this);
+                colonne.setOrientation(LinearLayout.VERTICAL);
+
+                TextView tvNom = new TextView(this);
+                tvNom.setText(nom);
+                tvNom.setTextColor(getColor(R.color.khadma_on_surface));
+                tvNom.setTextSize(15f);
+                tvNom.setTypeface(null, Typeface.BOLD);
+                colonne.addView(tvNom);
+
+                if (metier != null && !metier.isEmpty()) {
+                    TextView tvMetier = new TextView(this);
+                    tvMetier.setText(metier);
+                    tvMetier.setTextColor(getColor(R.color.khadma_text_secondary));
+                    tvMetier.setTextSize(13f);
+                    colonne.addView(tvMetier);
+                }
+                carte.addView(colonne, new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView tvNote = new TextView(this);
+                tvNote.setText(String.format(Locale.getDefault(), "%.1f / 5 \u2605", note));
+                tvNote.setTextColor(getColor(R.color.khadma_secondary));
+                tvNote.setTextSize(14f);
+                tvNote.setTypeface(null, Typeface.BOLD);
+                carte.addView(tvNote);
+
+                containerTopPrestataires.addView(carte);
             }
         } finally {
             cursor.close();
         }
 
-        ArrayAdapter<String> adaptateur = new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, items);
-        listeTopPrestataires.setAdapter(adaptateur);
+        if (containerTopPrestataires.getChildCount() == 0) {
+            TextView tvVide = new TextView(this);
+            tvVide.setText(R.string.admin_aucun_prestataire);
+            tvVide.setTextColor(getColor(R.color.khadma_text_secondary));
+            tvVide.setTextSize(14f);
+            int pad = dim(R.dimen.space_m);
+            tvVide.setPadding(pad, pad, pad, pad);
+            tvVide.setGravity(Gravity.CENTER);
+            containerTopPrestataires.addView(tvVide);
+        }
     }
 
     private void afficherJournalActivite() {
-        // Journal simulé à partir des actions récentes (dernières réservations, avis)
         List<String> journal = new ArrayList<>();
 
-        // Dernières réservations
         Cursor cursorRes = reservationDao.listerParDateAvecLimite(5);
         try {
-            int idxNom = cursorRes.getColumnIndexOrThrow(KhadmaContract.COL_NOM + " AS nom_prestataire");
+            int idxNom = cursorRes.getColumnIndexOrThrow("nom_prestataire");
             int idxDate = cursorRes.getColumnIndexOrThrow(KhadmaContract.COL_DATE_RESERVATION);
             int idxStatut = cursorRes.getColumnIndexOrThrow(KhadmaContract.COL_STATUT);
             while (cursorRes.moveToNext()) {
@@ -427,10 +642,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
             cursorRes.close();
         }
 
-        // Derniers avis
         Cursor cursorAvis = avisDao.listerAvecLimite(5);
         try {
-            int idxClient = cursorAvis.getColumnIndexOrThrow(KhadmaContract.COL_NOM + " AS nom_client");
+            int idxClient = cursorAvis.getColumnIndexOrThrow("nom_client");
             int idxNote = cursorAvis.getColumnIndexOrThrow(KhadmaContract.COL_NOTE);
             int idxDate = cursorAvis.getColumnIndexOrThrow(KhadmaContract.COL_DATE_AVIS);
             while (cursorAvis.moveToNext()) {
@@ -443,20 +657,38 @@ public class AdminDashboardActivity extends AppCompatActivity {
             cursorAvis.close();
         }
 
+        containerJournalActivite.removeAllViews();
         if (journal.isEmpty()) {
-            listeJournalActivite.setVisibility(View.GONE);
+            containerJournalActivite.setVisibility(View.GONE);
             tvJournalVide.setVisibility(View.VISIBLE);
-        } else {
-            listeJournalActivite.setVisibility(View.VISIBLE);
-            tvJournalVide.setVisibility(View.GONE);
-            ArrayAdapter<String> adaptateur = new ArrayAdapter<>(this,
-                    android.R.layout.simple_list_item_1, journal);
-            listeJournalActivite.setAdapter(adaptateur);
+            return;
+        }
+        containerJournalActivite.setVisibility(View.VISIBLE);
+        tvJournalVide.setVisibility(View.GONE);
+
+        int padH = dim(R.dimen.space_m);
+        int padV = dim(R.dimen.space_s);
+        int marge = dim(R.dimen.space_xs);
+        for (String entree : journal) {
+            TextView tv = new TextView(this);
+            tv.setText("• " + entree);
+            tv.setTextColor(getColor(R.color.khadma_on_surface));
+            tv.setTextSize(14f);
+            tv.setBackgroundResource(R.drawable.bg_carte);
+            tv.setPadding(padH, padV, padH, padV);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = marge;
+            containerJournalActivite.addView(tv, lp);
         }
     }
 
     private String lireTexte(Cursor cursor, int index) {
         return cursor.isNull(index) ? null : cursor.getString(index);
+    }
+
+    private int dim(int resId) {
+        return getResources().getDimensionPixelSize(resId);
     }
 
     @Override
@@ -501,13 +733,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onRestart() {
-        super.onRestart();
-        Log.d(TAG, "onRestart");
-        chargerDashboard();
-    }
-
-    @Override
     protected void onDestroy() {
         handlerPrincipal.removeCallbacksAndMessages(null);
         if (dbHelper != null) {
@@ -517,7 +742,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         Log.d(TAG, "onDestroy");
     }
 
-    // ==================== Inner class DashboardStats ====================
     private static class DashboardStats {
         int totalUtilisateurs;
         int totalClients;
@@ -525,36 +749,20 @@ public class AdminDashboardActivity extends AppCompatActivity {
         int prestatairesSuspendus;
         int prestatairesEnAttente;
         int prestatairesApprouves;
+        int prestatairesSuspendusFiltre;
+        int prestatairesRefuses;
         int reservationsTotales;
         int reservationsEnAttente;
         int reservationsConfirmees;
+        int reservationsRefusees;
         int reservationsTerminees;
         int reservationsAnnulees;
         double tauxConfirmation;
         double noteMoyenneGlobale;
         int nombreAvis;
         int nombreMessages;
-
-        DashboardStats(int totalUtilisateurs, int totalClients, int totalPrestataires,
-                       int prestatairesSuspendus, int prestatairesEnAttente, int prestatairesApprouves,
-                       int reservationsTotales, int reservationsEnAttente, int reservationsConfirmees,
-                       int reservationsTerminees, int reservationsAnnulees, double tauxConfirmation,
-                       double noteMoyenneGlobale, int nombreAvis, int nombreMessages) {
-            this.totalUtilisateurs = totalUtilisateurs;
-            this.totalClients = totalClients;
-            this.totalPrestataires = totalPrestataires;
-            this.prestatairesSuspendus = prestatairesSuspendus;
-            this.prestatairesEnAttente = prestatairesEnAttente;
-            this.prestatairesApprouves = prestatairesApprouves;
-            this.reservationsTotales = reservationsTotales;
-            this.reservationsEnAttente = reservationsEnAttente;
-            this.reservationsConfirmees = reservationsConfirmees;
-            this.reservationsTerminees = reservationsTerminees;
-            this.reservationsAnnulees = reservationsAnnulees;
-            this.tauxConfirmation = tauxConfirmation;
-            this.noteMoyenneGlobale = noteMoyenneGlobale;
-            this.nombreAvis = nombreAvis;
-            this.nombreMessages = nombreMessages;
-        }
+        String[] moisLabels;
+        float[] moisValeurs;
+        int[] notesDistribution;
     }
 }

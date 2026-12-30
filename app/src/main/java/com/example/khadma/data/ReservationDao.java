@@ -3,6 +3,12 @@ package com.example.khadma.data;
 import android.content.ContentValues;
 import android.database.Cursor;
 
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
 public class ReservationDao {
 
     private static final String REQUETE_SELECTION =
@@ -183,5 +189,40 @@ public class ReservationDao {
         return dbHelper.getReadableDatabase().rawQuery(
                 REQUETE_SELECTION + ORDRE_PAR_DEFAUT + " LIMIT ?",
                 new String[]{String.valueOf(limite)});
+    }
+
+    public Map<String, Integer> compterParMois(int nombreMois) {
+        Map<String, Integer> comptes = new LinkedHashMap<>();
+        if (nombreMois <= 0) {
+            return comptes;
+        }
+        Calendar calendrier = Calendar.getInstance();
+        calendrier.set(Calendar.DAY_OF_MONTH, 1);
+        calendrier.add(Calendar.MONTH, -(nombreMois - 1));
+        SimpleDateFormat formatCle = new SimpleDateFormat("yyyy-MM", Locale.US);
+        String moisDebut = formatCle.format(calendrier.getTime());
+        for (int i = 0; i < nombreMois; i++) {
+            comptes.put(formatCle.format(calendrier.getTime()), 0);
+            calendrier.add(Calendar.MONTH, 1);
+        }
+
+        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
+                "SELECT substr(" + KhadmaContract.COL_DATE_RESERVATION + ", 1, 7) AS mois,"
+                        + " COUNT(*) FROM " + KhadmaContract.TABLE_RESERVATIONS
+                        + " WHERE substr(" + KhadmaContract.COL_DATE_RESERVATION + ", 1, 7) >= ?"
+                        + " GROUP BY mois",
+                new String[]{moisDebut});
+        try {
+            int idxMois = cursor.getColumnIndexOrThrow("mois");
+            while (cursor.moveToNext()) {
+                String mois = cursor.getString(idxMois);
+                if (comptes.containsKey(mois)) {
+                    comptes.put(mois, cursor.getInt(1));
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+        return comptes;
     }
 }

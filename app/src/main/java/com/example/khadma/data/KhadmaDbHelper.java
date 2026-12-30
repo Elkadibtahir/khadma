@@ -1,6 +1,7 @@
 package com.example.khadma.data;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -26,23 +27,55 @@ public class KhadmaDbHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
-            db.execSQL("ALTER TABLE " + KhadmaContract.TABLE_PRESTATAIRES
-                    + " ADD COLUMN " + KhadmaContract.COL_LATITUDE + " REAL");
-            db.execSQL("ALTER TABLE " + KhadmaContract.TABLE_PRESTATAIRES
-                    + " ADD COLUMN " + KhadmaContract.COL_LONGITUDE + " REAL");
+            ajouterColonneSiAbsente(db, KhadmaContract.TABLE_PRESTATAIRES,
+                    KhadmaContract.COL_LATITUDE, "REAL");
+            ajouterColonneSiAbsente(db, KhadmaContract.TABLE_PRESTATAIRES,
+                    KhadmaContract.COL_LONGITUDE, "REAL");
         }
         if (oldVersion < 3) {
-            db.execSQL("ALTER TABLE " + KhadmaContract.TABLE_PRESTATAIRES
-                    + " ADD COLUMN " + KhadmaContract.COL_STATUT_PRESTATAIRE
-                    + " TEXT NOT NULL DEFAULT '" + KhadmaContract.PRESTATIAIRE_STATUT_EN_ATTENTE + "'");
+            ajouterColonneSiAbsente(db, KhadmaContract.TABLE_PRESTATAIRES,
+                    KhadmaContract.COL_STATUT_PRESTATAIRE,
+                    "TEXT NOT NULL DEFAULT '" + KhadmaContract.PRESTATIAIRE_STATUT_EN_ATTENTE + "'");
             db.execSQL(KhadmaContract.SQL_CREER_CATEGORIES);
             db.execSQL(KhadmaContract.SQL_INDEX_CATEGORIE_NOM);
         }
-        if (oldVersion < 4) {
-            db.execSQL("ALTER TABLE " + KhadmaContract.TABLE_UTILISATEURS
-                    + " ADD COLUMN " + KhadmaContract.COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP");
-            db.execSQL("ALTER TABLE " + KhadmaContract.TABLE_PRESTATAIRES
-                    + " ADD COLUMN " + KhadmaContract.COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP");
+        if (oldVersion < 5) {
+            assurerColonneDateCreation(db);
+        }
+    }
+
+    private static void assurerColonneDateCreation(SQLiteDatabase db) {
+        ajouterColonneSiAbsente(db, KhadmaContract.TABLE_UTILISATEURS,
+                KhadmaContract.COL_DATE_CREATION, "TEXT");
+        ajouterColonneSiAbsente(db, KhadmaContract.TABLE_PRESTATAIRES,
+                KhadmaContract.COL_DATE_CREATION, "TEXT");
+        db.execSQL("UPDATE " + KhadmaContract.TABLE_UTILISATEURS
+                + " SET " + KhadmaContract.COL_DATE_CREATION + " = CURRENT_TIMESTAMP"
+                + " WHERE " + KhadmaContract.COL_DATE_CREATION + " IS NULL");
+        db.execSQL("UPDATE " + KhadmaContract.TABLE_PRESTATAIRES
+                + " SET " + KhadmaContract.COL_DATE_CREATION + " = CURRENT_TIMESTAMP"
+                + " WHERE " + KhadmaContract.COL_DATE_CREATION + " IS NULL");
+    }
+
+    private static void ajouterColonneSiAbsente(SQLiteDatabase db, String table,
+                                                 String colonne, String definition) {
+        if (!colonneExiste(db, table, colonne)) {
+            db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + colonne + " " + definition);
+        }
+    }
+
+    private static boolean colonneExiste(SQLiteDatabase db, String table, String colonne) {
+        Cursor cursor = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+        try {
+            int indexNom = cursor.getColumnIndexOrThrow("name");
+            while (cursor.moveToNext()) {
+                if (colonne.equalsIgnoreCase(cursor.getString(indexNom))) {
+                    return true;
+                }
+            }
+            return false;
+        } finally {
+            cursor.close();
         }
     }
 }

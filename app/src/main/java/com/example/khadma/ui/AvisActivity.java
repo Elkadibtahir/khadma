@@ -80,7 +80,7 @@ public class AvisActivity extends AppCompatActivity {
         tvInfo.setText(providerName != null ? providerName : getString(R.string.detail_introuvable));
 
         String[] from = {
-                KhadmaContract.COL_NOM + " AS nom_client",
+                "nom_client",
                 KhadmaContract.COL_NOTE,
                 KhadmaContract.COL_COMMENTAIRE,
                 KhadmaContract.COL_DATE_AVIS

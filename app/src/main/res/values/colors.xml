@@ -14,4 +14,11 @@
     <color name="khadma_outline">#CBD5E1</color>
     <color name="khadma_error">#B91C1C</color>
     <color name="khadma_on_error">#FFFFFF</color>
+
+    <color name="khadma_chart_grille">#E2E8F0</color>
+    <color name="khadma_chart_attente">#B45309</color>
+    <color name="khadma_chart_acceptee">#0F766E</color>
+    <color name="khadma_chart_terminee">#2563EB</color>
+    <color name="khadma_chart_annulee">#64748B</color>
+    <color name="khadma_chart_refusee">#B91C1C</color>
 </resources>

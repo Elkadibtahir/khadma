@@ -55,10 +55,8 @@ public class AdminBookingsActivity extends AppCompatActivity {
 
         adapter = new SimpleCursorAdapter(this, R.layout.item_admin_booking, null,
                 new String[]{
-                        KhadmaContract.COL_NOM + " AS nom_prestataire",
+                        "nom_prestataire",
                         KhadmaContract.COL_DATE_RESERVATION,
-                        KhadmaContract.COL_HEURE_DEBUT,
-                        KhadmaContract.COL_HEURE_FIN,
                         KhadmaContract.COL_STATUT
                 },
                 new int[]{
@@ -70,7 +68,7 @@ public class AdminBookingsActivity extends AppCompatActivity {
             if (view.getId() == R.id.tv_admin_booking_prestataire) {
                 String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom_prestataire"));
                 String metier = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_METIER));
-                ((TextView) view).setText(nom + " — " + metier);
+                ((TextView) view).setText(metier == null || metier.isEmpty() ? nom : nom + " — " + metier);
                 return true;
             }
             if (view.getId() == R.id.tv_admin_booking_date) {

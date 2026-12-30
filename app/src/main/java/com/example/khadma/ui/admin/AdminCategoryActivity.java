@@ -85,7 +85,7 @@ public class AdminCategoryActivity extends AppCompatActivity {
             try {
                 Cursor curseur = dbHelper.getReadableDatabase().query(
                         KhadmaContract.TABLE_CATEGORIES,
-                        new String[]{KhadmaContract.COL_ID, KhadmaContract.COL_CATEGORIE_NOM,
+                        new String[]{KhadmaContract.COL_ID + " AS _id", KhadmaContract.COL_CATEGORIE_NOM,
                                 KhadmaContract.COL_CATEGORIE_DESCRIPTION},
                         null, null, null, null,
                         KhadmaContract.COL_CATEGORIE_NOM + " COLLATE NOCASE");

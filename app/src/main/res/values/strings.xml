@@ -126,9 +126,7 @@
 
     <string name="khadma_error_champ_requis">Ce champ est requis.</string>
     <string name="khadma_error_date_passe">La date ne peut pas être dans le passé.</string>
-    <!-- <string name="khadma_error_heure_invalide">L'heure de fin doit être après l'heure de début.</string> -->
     <string name="khadma_error_conflit_creneau">Un créneau existe déjà sur cette plage horaire.</string>
-    <!-- <string name="khadma_error_creneau_indisponible">Ce créneau n'est plus disponible.</string> -->
 
     <string name="khadma_dialog_suppression_titre">Supprimer la disponibilité</string>
     <string name="khadma_dialog_suppression_message">Voulez-vous vraiment supprimer cette disponibilité ?</string>
@@ -191,55 +189,7 @@
     <string name="btn_partager">Partager</string>
 
     <string name="title_admin_dashboard">Tableau de bord Admin</string>
-    <string name="admin_bienvenue">Bonjour, %1$s !</string>
-    <string name="admin_compteurs">Compteurs</string>
-    <string name="admin_compteur_clients">Clients</string>
-    <string name="admin_compteur_prestataires">Prestataires</string>
-    <string name="admin_compteur_en_attente">En attente</string>
-    <string name="admin_compteur_approuves">Approuvés</string>
-    <string name="admin_compteur_reservations">Réservations</string>
-    <string name="admin_actions_rapides">Actions rapides</string>
-    <string name="admin_action_gestion_prestataires">Gérer les prestataires</string>
-    <string name="admin_action_gestion_utilisateurs">Gérer les utilisateurs</string>
-    <string name="admin_action_gestion_reservations">Superviser les réservations</string>
-    <string name="admin_action_moderation">Modérer avis et messages</string>
-    <string name="admin_action_categories">Gérer les catégories</string>
-    <string name="admin_action_approuver">Approuver</string>
-    <string name="admin_action_refuser">Refuser</string>
-    <string name="admin_action_suspendre">Suspendre</string>
-    <string name="admin_action_reactiver">Réactiver</string>
-    <string name="admin_action_modifier">Modifier</string>
-    <string name="admin_action_supprimer">Supprimer</string>
-    <string name="admin_menu_deconnexion">Déconnexion</string>
-    <string name="admin_dialog_confirmer_suppression_titre">Supprimer</string>
-    <string name="admin_dialog_confirmer_suppression_message">Voulez-vous vraiment supprimer cet élément ?</string>
-    <string name="admin_dialog_refuser_message">Motif du refus :</string>
-    <string name="admin_btn_motif_valider">Valider</string>
-    <string name="admin_msg_prestataire_approuve">Prestataire approuvé.</string>
-    <string name="admin_msg_prestataire_refuse">Prestataire refusé.</string>
-    <string name="admin_msg_prestataire_suspendu">Prestataire suspendu.</string>
-    <string name="admin_msg_prestataire_reactive">Prestataire réactivé.</string>
-    <string name="admin_msg_prestataire_supprime">Prestataire supprimé.</string>
-    <string name="admin_msg_utilisateur_supprime">Utilisateur supprimé.</string>
-    <string name="admin_msg_categorie_ajoutee">Catégorie ajoutée.</string>
-    <string name="admin_msg_categorie_modifiee">Catégorie modifiée.</string>
-    <string name="admin_msg_categorie_supprimee">Catégorie supprimée.</string>
-    <string name="provider_pending_titre">Profil en attente</string>
-    <string name="provider_pending_message">Votre demande de prestataire est en cours de vérification par ladministration.</string>
-    <string name="provider_pending_detail">Vous serez notifié dès que votre profil sera approuvé.</string>
-
-    <string name="admin_statut_tous">Tous</string>
-    <string name="admin_statut_en_attente">En attente</string>
-    <string name="admin_statut_approuves">Approuvés</string>
-    <string name="admin_statut_refuses">Refusés</string>
-    <string name="admin_statut_suspendus">Suspendus</string>
-    <string name="admin_statut_libelle_en_attente">En attente</string>
-    <string name="admin_statut_libelle_approuve">Approuvé</string>
-    <string name="admin_statut_libelle_refuse">Refusé</string>
-    <string name="admin_statut_libelle_suspendu">Suspendu</string>
-    <string name="admin_dialog_refuser_titre">Refuser %1$s</string>
-    <string name="admin_action_ajouter_categorie">Ajouter une catégorie</string>
-
+    <string name="admin_bienvenue">Bonjour %1$s !</string>
     <string name="admin_section_kpi">Indicateurs cles</string>
     <string name="admin_kpi_utilisateurs_totaux">Utilisateurs totaux</string>
     <string name="admin_kpi_clients">Clients</string>
@@ -253,12 +203,12 @@
     <string name="admin_kpi_reservations_annulees">Annulees</string>
     <string name="admin_kpi_taux_confirmation">Taux de confirmation</string>
     <string name="admin_kpi_note_moyenne_globale">Note moyenne globale</string>
-    <string name="admin_kpi_nombre_avis">Nombre d&#39;avis</string>
-    <string name="admin_kpi_nombre_messages">Messages échanges</string>
+    <string name="admin_kpi_nombre_avis">Nombre avis</string>
+    <string name="admin_kpi_nombre_messages">Messages echanges</string>
 
     <string name="admin_section_filtre">Filtre temporel</string>
     <string name="admin_filtre_temporel">Periode</string>
-    <string name="admin_filtre_aujourdhui">Aujourd&#39;hui</string>
+    <string name="admin_filtre_aujourdhui">Aujourd hui</string>
     <string name="admin_filtre_7_jours">7 jours</string>
     <string name="admin_filtre_30_jours">30 jours</string>
     <string name="admin_filtre_tout">Tout</string>
@@ -267,21 +217,71 @@
     <string name="admin_repartition_reservations">Reservations par statut</string>
     <string name="admin_repartition_prestataires">Prestataires par statut</string>
     <string name="admin_top_prestataires">Top prestataires</string>
-    <string name="admin_top_note">Mieux notés</string>
-    <string name="admin_top_reservations">Plus réservés</string>
+    <string name="admin_top_note">Mieux notes</string>
+    <string name="admin_top_reservations">Plus reserves</string>
 
-    <string name="admin_section_actions">Actions rapides &amp; File de priorité</string>
+    <string name="admin_section_actions">Actions rapides et File de priorite</string>
     <string name="admin_file_priorite">Prestataires en attente</string>
-    <string name="admin_actions_dernieres">Dernières réservations</string>
+    <string name="admin_actions_dernieres">Dernieres reservations</string>
     <string name="admin_actions_derniers_avis">Derniers avis</string>
 
-    <string name="admin_section_journal">Journal d'activité récent</string>
-    <string name="admin_journal_vide">Aucune activité récente.</string>
+    <string name="admin_section_journal">Journal activite recent</string>
+    <string name="admin_journal_vide">Aucune activite recente.</string>
 
     <string name="admin_menu_actualiser">Actualiser</string>
-    <string name="admin_menu_filtrer_periode">Filtrer par période</string>
+    <string name="admin_menu_filtrer_periode">Filtrer par periode</string>
+    <string name="admin_menu_deconnexion">Se deconnecter</string>
 
-    <string name="admin_aucun_prestataire">Aucun prestataire approuvé</string>
+    <string name="admin_aucun_prestataire">Aucun prestataire approuve</string>
     <string name="admin_ajouter_service">Ajouter un service</string>
-    <string name="admin_actualiser_donnees">Actualiser les données</string>
+    <string name="admin_actualiser_donnees">Actualiser les donnees</string>
+
+    <string name="admin_dialog_confirmer_suppression_titre">Supprimer</string>
+    <string name="admin_dialog_confirmer_suppression_message">Voulez-vous vraiment supprimer cet element ?</string>
+    <string name="admin_dialog_refuser_titre">Refuser %1$s</string>
+    <string name="admin_dialog_refuser_message">Motif du refus :</string>
+    <string name="admin_btn_motif_valider">Valider</string>
+    <string name="admin_msg_prestataire_approuve">Prestataire approuve.</string>
+    <string name="admin_msg_prestataire_refuse">Prestataire refuse.</string>
+    <string name="admin_msg_prestataire_suspendu">Prestataire suspendu.</string>
+    <string name="admin_msg_prestataire_reactive">Prestataire reactive.</string>
+    <string name="admin_msg_prestataire_supprime">Prestataire supprime.</string>
+    <string name="admin_msg_utilisateur_supprime">Utilisateur supprime.</string>
+    <string name="admin_msg_categorie_ajoutee">Categorie ajoutee.</string>
+    <string name="admin_msg_categorie_modifiee">Categorie modifiee.</string>
+    <string name="admin_msg_categorie_supprimee">Categorie supprimee.</string>
+    <string name="provider_pending_titre">Profil en attente</string>
+    <string name="provider_pending_message">Votre demande est en cours de verification par ladministration.</string>
+    <string name="provider_pending_detail">Vous serez notifie des que votre profil sera approuve.</string>
+
+    <string name="admin_action_gestion_prestataires">Gérer les prestataires</string>
+    <string name="admin_action_gestion_utilisateurs">Gérer les utilisateurs</string>
+    <string name="admin_action_gestion_reservations">Superviser les réservations</string>
+    <string name="admin_action_moderation">Modérer avis et messages</string>
+    <string name="admin_action_categories">Gérer les catégories</string>
+    <string name="admin_action_ajouter_categorie">Ajouter une catégorie</string>
+    <string name="admin_action_approuver">Approuver</string>
+    <string name="admin_action_refuser">Refuser</string>
+    <string name="admin_action_suspendre">Suspendre</string>
+    <string name="admin_action_reactiver">Réactiver</string>
+    <string name="admin_action_modifier">Modifier</string>
+    <string name="admin_action_supprimer">Supprimer</string>
+    <string name="admin_statut_tous">Tous</string>
+    <string name="admin_statut_en_attente">En attente</string>
+    <string name="admin_statut_approuves">Approuvés</string>
+    <string name="admin_statut_refuses">Refusés</string>
+    <string name="admin_statut_suspendus">Suspendus</string>
+    <string name="admin_statut_libelle_en_attente">En attente</string>
+    <string name="admin_statut_libelle_approuve">Approuvé</string>
+    <string name="admin_statut_libelle_refuse">Refusé</string>
+    <string name="admin_statut_libelle_suspendu">Suspendu</string>
+    <string name="statut_refusee_display">Refusée</string>
+    <string name="admin_section_graphiques">Graphiques et statistiques</string>
+    <string name="admin_chart_reservations_statut">Réservations par statut</string>
+    <string name="admin_chart_prestataires_statut">Prestataires par statut</string>
+    <string name="admin_chart_reservations_mois">Réservations sur les 6 derniers mois</string>
+    <string name="admin_chart_notes">Répartition des notes (1 à 5)</string>
+    <string name="admin_chart_aucune_donnee">Aucune donnée</string>
+    <string name="admin_chart_total">Total</string>
+    <string name="admin_kpi_reservations_refusees">Refusées</string>
 </resources>

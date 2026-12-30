@@ -20,6 +20,7 @@ import com.example.khadma.R;
 import com.example.khadma.data.DisponibiliteDao;
 import com.example.khadma.data.KhadmaContract;
 import com.example.khadma.data.KhadmaDbHelper;
+import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.data.ReservationDao;
 import com.example.khadma.util.SessionManager;
 
@@ -54,13 +55,13 @@ public class ReservationActivity extends AppCompatActivity {
         }
 
         String[] from = {
-                KhadmaContract.COL_NOM + " AS nom_prestataire",
+                "nom_prestataire",
                 KhadmaContract.COL_METIER,
                 KhadmaContract.COL_DATE,
                 KhadmaContract.COL_HEURE_DEBUT,
                 KhadmaContract.COL_HEURE_FIN,
-                KhadmaContract.COL_VILLE + " AS ville_prestataire",
-                KhadmaContract.COL_ID
+                "ville_prestataire",
+                "_id"
         };
         int[] to = {
                 R.id.tv_item_reservation_prestataire,
@@ -86,7 +87,7 @@ public class ReservationActivity extends AppCompatActivity {
                 if (view.getId() == R.id.tv_item_reservation_prestataire) {
                     String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom_prestataire"));
                     String metier = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_METIER));
-                    ((TextView) view).setText(nom + " — " + metier);
+                    ((TextView) view).setText(metier == null || metier.isEmpty() ? nom : nom + " — " + metier);
                     return true;
                 }
                 if (view.getId() == R.id.tv_item_reservation_datetime) {
@@ -160,18 +161,29 @@ public class ReservationActivity extends AppCompatActivity {
             if (!curseur.moveToFirst()) {
                 return;
             }
-            String prestataireId = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_PRESTATAIRE_ID));
+            long prestataireId = curseur.getLong(curseur.getColumnIndexOrThrow(KhadmaContract.COL_PRESTATAIRE_ID));
             String date = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_DATE));
             String hDebut = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_DEBUT));
             String hFin = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_FIN));
 
+            String nomPrestataire = null;
+            Cursor curseurPrestataire = new PrestataireDao(dbHelper).trouverParId(prestataireId);
+            try {
+                if (curseurPrestataire.moveToFirst()) {
+                    nomPrestataire = curseurPrestataire.getString(
+                            curseurPrestataire.getColumnIndexOrThrow(KhadmaContract.COL_NOM));
+                }
+            } finally {
+                curseurPrestataire.close();
+            }
+            String nomAffiche = nomPrestataire != null ? nomPrestataire : getString(R.string.valeur_inconnue);
+
             new AlertDialog.Builder(this)
                     .setTitle(R.string.title_reservation)
                     .setMessage(getString(R.string.khadma_item_reservation_format,
-                            curseur.getString(curseur.getColumnIndexOrThrow("nom_prestataire")),
-                            date, hDebut, hFin))
+                            nomAffiche, date, hDebut, hFin))
                     .setPositiveButton(R.string.btn_reserver, (dialog, which) -> {
-                        creerReservation(disponibiliteId, Long.parseLong(prestataireId), date, hDebut, hFin);
+                        creerReservation(disponibiliteId, prestataireId, date, hDebut, hFin);
                     })
                     .setNegativeButton(R.string.btn_annuler, null)
                     .show();

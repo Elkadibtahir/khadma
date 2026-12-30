@@ -59,7 +59,7 @@ public class AdminModerationActivity extends AppCompatActivity {
 
         adapter = new SimpleCursorAdapter(this, R.layout.item_admin_avis, null,
                 new String[]{
-                        KhadmaContract.COL_NOM + " AS nom_client",
+                        "nom_client",
                         KhadmaContract.COL_NOTE,
                         KhadmaContract.COL_COMMENTAIRE,
                         KhadmaContract.COL_PRESTATAIRE_ID

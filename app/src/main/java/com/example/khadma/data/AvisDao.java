@@ -148,6 +148,27 @@ public class AvisDao {
                 new String[]{String.valueOf(limite)});
     }
 
+    public int[] repartitionNotesAvecDate(String dateDebut, String dateFin) {
+        int[] repartition = new int[5];
+        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
+                "SELECT " + KhadmaContract.COL_NOTE + ", COUNT(*) FROM " + KhadmaContract.TABLE_AVIS
+                        + " WHERE date(" + KhadmaContract.COL_DATE_AVIS + ") >= date(?)"
+                        + " AND date(" + KhadmaContract.COL_DATE_AVIS + ") <= date(?)"
+                        + " GROUP BY " + KhadmaContract.COL_NOTE,
+                new String[]{dateDebut, dateFin});
+        try {
+            while (cursor.moveToNext()) {
+                int note = cursor.getInt(0);
+                if (note >= 1 && note <= 5) {
+                    repartition[note - 1] = cursor.getInt(1);
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+        return repartition;
+    }
+
     private static void verifierNote(int note) {
         if (note < 1 || note > 5) {
             throw new IllegalArgumentException("La note doit etre comprise entre 1 et 5");

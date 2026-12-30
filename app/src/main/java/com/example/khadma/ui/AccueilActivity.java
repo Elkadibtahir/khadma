@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.Cursor;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -21,6 +22,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.example.khadma.R;
+import com.example.khadma.data.KhadmaDbHelper;
+import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.receiver.NetworkReceiver;
 import com.example.khadma.util.IntentKeys;
 import com.example.khadma.util.SessionManager;
@@ -132,8 +135,23 @@ public class AccueilActivity extends AppCompatActivity {
                     Toast.makeText(AccueilActivity.this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
                     return;
                 }
+                long prestataireId = -1L;
+                KhadmaDbHelper dbHelper = new KhadmaDbHelper(AccueilActivity.this);
+                Cursor curseur = new PrestataireDao(dbHelper).trouverParUtilisateurId(Long.parseLong(idStr));
+                try {
+                    if (curseur.moveToFirst()) {
+                        prestataireId = curseur.getLong(curseur.getColumnIndexOrThrow("_id"));
+                    }
+                } finally {
+                    curseur.close();
+                    dbHelper.close();
+                }
+                if (prestataireId == -1L) {
+                    Toast.makeText(AccueilActivity.this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 Intent intent = new Intent(AccueilActivity.this, DisponibiliteActivity.class);
-                intent.putExtra("extra_prestataire_id", Long.parseLong(idStr));
+                intent.putExtra("extra_prestataire_id", prestataireId);
                 startActivity(intent);
             }
         });

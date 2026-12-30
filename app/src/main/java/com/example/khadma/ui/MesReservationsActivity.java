@@ -23,6 +23,7 @@ import androidx.appcompat.widget.Toolbar;
 import com.example.khadma.R;
 import com.example.khadma.data.KhadmaContract;
 import com.example.khadma.data.KhadmaDbHelper;
+import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.data.ReservationDao;
 import com.example.khadma.util.IntentKeys;
 import com.example.khadma.util.SessionManager;
@@ -163,6 +164,15 @@ public class MesReservationsActivity extends AppCompatActivity {
         Intent intent = new Intent(MesReservationsActivity.this, AvisActivity.class);
         intent.putExtra(IntentKeys.EXTRA_RESERVATION_ID, reservationId);
         intent.putExtra(IntentKeys.EXTRA_PRESTATAIRE_ID, providerId);
+        Cursor curseurPrestataire = new PrestataireDao(dbHelper).trouverParId(providerId);
+        try {
+            if (curseurPrestataire.moveToFirst()) {
+                intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_NOM, curseurPrestataire.getString(
+                        curseurPrestataire.getColumnIndexOrThrow(KhadmaContract.COL_NOM)));
+            }
+        } finally {
+            curseurPrestataire.close();
+        }
         startActivity(intent);
     }
 
@@ -174,7 +184,7 @@ public class MesReservationsActivity extends AppCompatActivity {
         public ReservationsAdapter(Context context, Cursor c) {
             super(context, R.layout.item_mes_reservations, c,
                     new String[]{
-                            KhadmaContract.COL_NOM + " AS nom_prestataire",
+                            "nom_prestataire",
                             KhadmaContract.COL_METIER,
                             KhadmaContract.COL_DATE_RESERVATION,
                             KhadmaContract.COL_HEURE_DEBUT,
@@ -193,6 +203,25 @@ public class MesReservationsActivity extends AppCompatActivity {
                     }, 0);
             this.context = context;
             this.activity = (MesReservationsActivity) context;
+
+            setViewBinder((view, cursor, columnIndex) -> {
+                if (view.getId() == R.id.tv_item_mes_reservations_prestataire) {
+                    String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom_prestataire"));
+                    String metier = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_METIER));
+                    ((TextView) view).setText(metier == null || metier.isEmpty() ? nom : nom + " — " + metier);
+                    return true;
+                }
+                if (view.getId() == R.id.tv_item_mes_reservations_datetime) {
+                    String date = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_DATE_RESERVATION));
+                    String hDebut = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_DEBUT));
+                    String hFin = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_FIN));
+                    String adresse = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_ADRESSE));
+                    String suffixe = adresse == null || adresse.isEmpty() ? "" : " — " + adresse;
+                    ((TextView) view).setText(date + " de " + hDebut + " à " + hFin + suffixe);
+                    return true;
+                }
+                return false;
+            });
         }
 
         @Override

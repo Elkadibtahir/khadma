@@ -159,7 +159,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         if (SessionManager.ROLE_PRESTATAIRE.equals(role)) {
-            prestataireDao.ajouter(idUtilisateur, null, null, null, null, null);
+            prestataireDao.ajouter(idUtilisateur, "", null, null, null, null);
         }
 
         String id = String.valueOf(idUtilisateur);

@@ -10,6 +10,7 @@ import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.khadma.data.DonneesDemo;
+import com.example.khadma.data.KhadmaContract;
 import com.example.khadma.data.KhadmaDbHelper;
 import com.example.khadma.ui.AccueilActivity;
 import com.example.khadma.ui.LoginActivity;
@@ -91,7 +92,11 @@ public class MainActivity extends AppCompatActivity {
     private void ouvrirEcranSuivant() {
         Intent intent;
         if (SessionManager.estConnecte(this)) {
-            intent = new Intent(this, AccueilActivity.class);
+            if (KhadmaContract.ROLE_ADMIN.equals(SessionManager.getRole(this))) {
+                intent = new Intent(this, com.example.khadma.ui.admin.AdminDashboardActivity.class);
+            } else {
+                intent = new Intent(this, AccueilActivity.class);
+            }
             intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_ID, SessionManager.getId(this));
             intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_NOM, SessionManager.getNom(this));
             intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_EMAIL, SessionManager.getEmail(this));

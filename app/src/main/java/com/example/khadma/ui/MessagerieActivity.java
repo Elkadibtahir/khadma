@@ -21,6 +21,7 @@ import com.example.khadma.R;
 import com.example.khadma.data.KhadmaContract;
 import com.example.khadma.data.KhadmaDbHelper;
 import com.example.khadma.data.MessageDao;
+import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.util.IntentKeys;
 import com.example.khadma.util.SessionManager;
 
@@ -30,6 +31,7 @@ public class MessagerieActivity extends AppCompatActivity {
 
     private long reservationId;
     private long providerId;
+    private long destinataireId;
     private long clientId;
 
     private KhadmaDbHelper dbHelper;
@@ -59,6 +61,21 @@ public class MessagerieActivity extends AppCompatActivity {
         dbHelper = new KhadmaDbHelper(this);
         messageDao = new MessageDao(dbHelper);
 
+        Cursor curseurPrestataire = new PrestataireDao(dbHelper).trouverParId(providerId);
+        try {
+            if (curseurPrestataire.moveToFirst()) {
+                destinataireId = curseurPrestataire.getLong(
+                        curseurPrestataire.getColumnIndexOrThrow(KhadmaContract.COL_UTILISATEUR_ID));
+            }
+        } finally {
+            curseurPrestataire.close();
+        }
+        if (destinataireId <= 0L) {
+            Toast.makeText(this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
         Toolbar toolbar = findViewById(R.id.toolbar);
         etMessage = findViewById(R.id.et_message);
         btnEnvoyer = findViewById(R.id.btn_envoyer_message);
@@ -70,7 +87,7 @@ public class MessagerieActivity extends AppCompatActivity {
         }
 
         String[] from = {
-                KhadmaContract.COL_NOM + " AS nom_expediteur",
+                "nom_expediteur",
                 KhadmaContract.COL_CONTENU,
                 KhadmaContract.COL_ENVOYE_LE,
                 KhadmaContract.COL_LU
@@ -166,7 +183,7 @@ public class MessagerieActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                long resultat = messageDao.ajouter(clientId, providerId, reservationId, contenu);
+                long resultat = messageDao.ajouter(clientId, destinataireId, reservationId, contenu);
                 if (resultat != -1L) {
                     runOnUiThread(() -> {
                         etMessage.setText(null);

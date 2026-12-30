@@ -35,6 +35,7 @@ public class ProviderDetailActivity extends AppCompatActivity {
     private TextView tvEmail;
     private TextView tvDescription;
     private Button btnAppeler;
+    private Button btnReserver;
 
     private KhadmaDbHelper dbHelper;
     private String telephonePrestataire;
@@ -57,6 +58,9 @@ public class ProviderDetailActivity extends AppCompatActivity {
         tvEmail = findViewById(R.id.tv_detail_email);
         tvDescription = findViewById(R.id.tv_detail_description);
         btnAppeler = findViewById(R.id.btn_detail_appeler);
+        btnReserver = findViewById(R.id.btn_detail_reserver);
+        btnReserver.setOnClickListener(v -> startActivity(
+                new Intent(ProviderDetailActivity.this, ReservationActivity.class)));
 
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {

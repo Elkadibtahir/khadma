@@ -2,7 +2,7 @@ package com.example.khadma.data;
 
 public final class KhadmaContract {
     public static final String NOM_BASE = "khadma.db";
-    public static final int VERSION_BASE = 4;
+    public static final int VERSION_BASE = 5;
 
     public static final String TABLE_UTILISATEURS = "utilisateurs";
     public static final String TABLE_PRESTATAIRES = "prestataires";
@@ -75,7 +75,8 @@ public final class KhadmaContract {
                     + COL_EMAIL + " TEXT NOT NULL COLLATE NOCASE UNIQUE, "
                     + COL_TELEPHONE + " TEXT, "
                     + COL_ROLE + " TEXT NOT NULL, "
-                    + COL_VILLE + " TEXT)";
+                    + COL_VILLE + " TEXT, "
+                    + COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP)";
 
     public static final String SQL_CREER_PRESTATAIRES =
             "CREATE TABLE " + TABLE_PRESTATAIRES + " ("
@@ -89,6 +90,7 @@ public final class KhadmaContract {
                     + COL_LATITUDE + " REAL, "
                     + COL_LONGITUDE + " REAL, "
                     + COL_STATUT_PRESTATAIRE + " TEXT NOT NULL DEFAULT '" + PRESTATIAIRE_STATUT_EN_ATTENTE + "', "
+                    + COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP, "
                     + "FOREIGN KEY (" + COL_UTILISATEUR_ID + ") REFERENCES "
                     + TABLE_UTILISATEURS + "(" + COL_ID + ") ON DELETE CASCADE)";
 
@@ -212,7 +214,8 @@ public final class KhadmaContract {
             "DROP TABLE IF EXISTS " + TABLE_RESERVATIONS,
             "DROP TABLE IF EXISTS " + TABLE_DISPONIBILITES,
             "DROP TABLE IF EXISTS " + TABLE_PRESTATAIRES,
-            "DROP TABLE IF EXISTS " + TABLE_UTILISATEURS
+            "DROP TABLE IF EXISTS " + TABLE_UTILISATEURS,
+            "DROP TABLE IF EXISTS " + TABLE_CATEGORIES
     };
 
     private KhadmaContract() {

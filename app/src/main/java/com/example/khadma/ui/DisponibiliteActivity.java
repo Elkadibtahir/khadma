@@ -26,6 +26,7 @@ import com.example.khadma.R;
 import com.example.khadma.data.DisponibiliteDao;
 import com.example.khadma.data.KhadmaContract;
 import com.example.khadma.data.KhadmaDbHelper;
+import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.util.SessionManager;
 
 import java.text.ParseException;
@@ -64,6 +65,8 @@ public class DisponibiliteActivity extends AppCompatActivity {
         Log.d(TAG, "onCreate");
         setContentView(R.layout.activity_disponibilite);
 
+        dbHelper = new KhadmaDbHelper(this);
+
         prestataireId = getIntent().getLongExtra("extra_prestataire_id", -1L);
         if (prestataireId == -1L) {
             String idStr = SessionManager.getId(this);
@@ -72,10 +75,23 @@ public class DisponibiliteActivity extends AppCompatActivity {
                 finish();
                 return;
             }
-            prestataireId = Long.parseLong(idStr);
+            Cursor curseurPrestataire = new PrestataireDao(dbHelper)
+                    .trouverParUtilisateurId(Long.parseLong(idStr));
+            try {
+                if (curseurPrestataire.moveToFirst()) {
+                    prestataireId = curseurPrestataire.getLong(
+                            curseurPrestataire.getColumnIndexOrThrow("_id"));
+                }
+            } finally {
+                curseurPrestataire.close();
+            }
+        }
+        if (prestataireId == -1L) {
+            Toast.makeText(this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
-        dbHelper = new KhadmaDbHelper(this);
         disponibiliteDao = new DisponibiliteDao(dbHelper);
 
         Toolbar toolbar = findViewById(R.id.toolbar);

@@ -33,7 +33,8 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:scrollbars="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -90,7 +91,7 @@
                     android:spinnerMode="dropdown" />
             </LinearLayout>
 
-            <!-- KPI en TableLayout (2 colonnes) -->
+            <!-- KPI en cartes -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -104,17 +105,15 @@
                     android:textColor="@color/khadma_text_secondary"
                     android:textSize="@dimen/text_caption" />
 
-                <TableLayout
-                    android:id="@+id/table_kpi"
+                <LinearLayout
+                    android:id="@+id/container_kpi"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_s"
-                    android:shrinkColumns="*"
-                    android:stretchColumns="*">
-                </TableLayout>
+                    android:orientation="vertical" />
             </LinearLayout>
 
-            <!-- Répartition (barres de progression horizontales) -->
+            <!-- Graphiques -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,94 +123,11 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/admin_section_repartition"
+                    android:text="@string/admin_section_graphiques"
                     android:textColor="@color/khadma_text_secondary"
                     android:textSize="@dimen/text_caption" />
 
-                <!-- Réservations par statut -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_carte"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_m">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/admin_repartition_reservations"
-                        android:textColor="@color/khadma_on_surface"
-                        android:textSize="@dimen/text_subtitle"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/barre_reservations_en_attente"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="En attente"
-                            android:textColor="@color/khadma_on_surface"
-                            android:textSize="@dimen/text_caption" />
-
-                        <ProgressBar
-                            android:id="@+id/progres_reservations_en_attente"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/space_s"
-                            android:max="100"
-                            android:progress="0" />
-
-                        <TextView
-                            android:id="@+id/txt_reservations_en_attente"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0%"
-                            android:textColor="@color/khadma_text_secondary"
-                            android:textSize="@dimen/text_caption" />
-                    </LinearLayout>
-
-                    <!-- Répéter pour autres statuts simplifié -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Confirmées"
-                            android:textColor="@color/khadma_on_surface"
-                            android:textSize="@dimen/text_caption" />
-
-                        <ProgressBar
-                            android:id="@+id/progres_reservations_confirmees"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/space_s"
-                            android:max="100"
-                            android:progress="0" />
-
-                        <TextView
-                            android:id="@+id/txt_reservations_confirmees"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0%"
-                            android:textColor="@color/khadma_text_secondary"
-                            android:textSize="@dimen/text_caption" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Prestataires par statut -->
+                <!-- Répartition des réservations (donut) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -223,7 +139,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/admin_repartition_prestataires"
+                        android:text="@string/admin_chart_reservations_statut"
                         android:textColor="@color/khadma_on_surface"
                         android:textSize="@dimen/text_subtitle"
                         android:textStyle="bold" />
@@ -232,33 +148,109 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_s"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="En attente"
-                            android:textColor="@color/khadma_on_surface"
-                            android:textSize="@dimen/text_caption" />
+                        <com.example.khadma.ui.admin.DonutChartView
+                            android:id="@+id/donut_reservations"
+                            android:layout_width="140dp"
+                            android:layout_height="140dp" />
 
-                        <ProgressBar
-                            android:id="@+id/progres_prestataires_en_attente"
-                            style="?android:attr/progressBarStyleHorizontal"
+                        <LinearLayout
+                            android:id="@+id/legende_reservations"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_m"
                             android:layout_weight="1"
-                            android:layout_marginStart="@dimen/space_s"
-                            android:max="100"
-                            android:progress="0" />
-
-                        <TextView
-                            android:id="@+id/txt_prestataires_en_attente"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0%"
-                            android:textColor="@color/khadma_text_secondary"
-                            android:textSize="@dimen/text_caption" />
+                            android:orientation="vertical" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Répartition des prestataires (donut) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:background="@drawable/bg_carte"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_m">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/admin_chart_prestataires_statut"
+                        android:textColor="@color/khadma_on_surface"
+                        android:textSize="@dimen/text_subtitle"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.example.khadma.ui.admin.DonutChartView
+                            android:id="@+id/donut_prestataires"
+                            android:layout_width="140dp"
+                            android:layout_height="140dp" />
+
+                        <LinearLayout
+                            android:id="@+id/legende_prestataires"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_m"
+                            android:layout_weight="1"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Réservations sur 6 mois (barres) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:background="@drawable/bg_carte"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_m">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/admin_chart_reservations_mois"
+                        android:textColor="@color/khadma_on_surface"
+                        android:textSize="@dimen/text_subtitle"
+                        android:textStyle="bold" />
+
+                    <com.example.khadma.ui.admin.BarChartView
+                        android:id="@+id/bar_reservations_mois"
+                        android:layout_width="match_parent"
+                        android:layout_height="190dp"
+                        android:layout_marginTop="@dimen/space_s" />
+                </LinearLayout>
+
+                <!-- Distribution des notes (barres) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:background="@drawable/bg_carte"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_m">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/admin_chart_notes"
+                        android:textColor="@color/khadma_on_surface"
+                        android:textSize="@dimen/text_subtitle"
+                        android:textStyle="bold" />
+
+                    <com.example.khadma.ui.admin.BarChartView
+                        android:id="@+id/bar_notes"
+                        android:layout_width="match_parent"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="@dimen/space_s" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -276,15 +268,12 @@
                     android:textColor="@color/khadma_text_secondary"
                     android:textSize="@dimen/text_caption" />
 
-                <ListView
-                    android:id="@+id/liste_top_prestataires"
+                <LinearLayout
+                    android:id="@+id/container_top_prestataires"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_s"
-                    android:clipToPadding="false"
-                    android:divider="@android:color/transparent"
-                    android:dividerHeight="0dp"
-                    android:padding="@dimen/space_s" />
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <!-- Actions rapides -->
@@ -324,15 +313,12 @@
                     android:textColor="@color/khadma_text_secondary"
                     android:textSize="@dimen/text_caption" />
 
-                <ListView
-                    android:id="@+id/liste_journal_activite"
+                <LinearLayout
+                    android:id="@+id/container_journal_activite"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_s"
-                    android:clipToPadding="false"
-                    android:divider="@android:color/transparent"
-                    android:dividerHeight="0dp"
-                    android:padding="@dimen/space_s" />
+                    android:orientation="vertical" />
 
                 <TextView
                     android:id="@+id/tv_admin_journal_vide"
