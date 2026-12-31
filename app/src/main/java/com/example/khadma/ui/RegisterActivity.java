@@ -1,253 +1,151 @@
 package com.example.khadma.ui;
 
-import android.content.Intent;
-import android.database.Cursor;
 import android.os.Bundle;
-import android.text.TextUtils;
-import android.util.Log;
-import android.util.Patterns;
-import android.view.MenuItem;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.RadioGroup;
-import android.widget.TextView;
-import android.widget.Toast;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import android.widget.Spinner;
 
 import com.example.khadma.R;
+import com.example.khadma.data.CategorieDao;
 import com.example.khadma.data.KhadmaContract;
-import com.example.khadma.data.KhadmaDbHelper;
-import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.data.UtilisateurDao;
-import com.example.khadma.util.IntentKeys;
+import com.example.khadma.modele.Utilisateur;
 import com.example.khadma.util.SessionManager;
+import com.example.khadma.util.Validation;
 
-public class RegisterActivity extends AppCompatActivity {
+import java.util.List;
 
-    private static final String TAG = "RegisterActivity";
-    private static final String STATE_NOM = "state_nom";
-    private static final String STATE_EMAIL = "state_email";
-    private static final String STATE_ROLE = "state_role";
-    private static final int LONGUEUR_MIN_MOT_DE_PASSE = 6;
+public class RegisterActivity extends BaseActivity {
 
-    private Toolbar toolbar;
     private EditText etNom;
     private EditText etEmail;
+    private EditText etTelephone;
+    private EditText etVille;
     private EditText etMotDePasse;
     private EditText etConfirmation;
+    private EditText etDescription;
+    private EditText etZone;
     private RadioGroup rgRole;
+    private Spinner spinnerMetier;
     private Button btnCreer;
-    private TextView tvConnexion;
-    private KhadmaDbHelper dbHelper;
-    private UtilisateurDao utilisateurDao;
-    private PrestataireDao prestataireDao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate");
         setContentView(R.layout.activity_register);
+        configurerBarre(R.string.title_register, true);
 
-        dbHelper = new KhadmaDbHelper(this);
-        utilisateurDao = new UtilisateurDao(dbHelper);
-        prestataireDao = new PrestataireDao(dbHelper);
-
-        toolbar = findViewById(R.id.toolbar);
         etNom = findViewById(R.id.et_register_nom);
         etEmail = findViewById(R.id.et_register_email);
+        etTelephone = findViewById(R.id.et_register_telephone);
+        etVille = findViewById(R.id.et_register_ville);
         etMotDePasse = findViewById(R.id.et_register_mot_de_passe);
         etConfirmation = findViewById(R.id.et_register_confirmation);
+        etDescription = findViewById(R.id.et_register_description);
+        etZone = findViewById(R.id.et_register_zone);
         rgRole = findViewById(R.id.rg_register_role);
+        spinnerMetier = findViewById(R.id.spinner_register_metier);
         btnCreer = findViewById(R.id.btn_register_creer);
-        tvConnexion = findViewById(R.id.tv_register_connexion);
 
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.title_register);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        List<String> metiers = new CategorieDao(dbHelper).getCategoryNames();
+        ArrayAdapter<String> adaptateur = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, metiers);
+        adaptateur.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerMetier.setAdapter(adaptateur);
+
+        View champsPrestataire = findViewById(R.id.layout_register_prestataire);
+        rgRole.setOnCheckedChangeListener((groupe, id) -> champsPrestataire.setVisibility(
+                id == R.id.rb_register_prestataire ? View.VISIBLE : View.GONE));
+
+        btnCreer.setOnClickListener(v -> creerCompte());
+        findViewById(R.id.tv_register_connexion).setOnClickListener(v -> finish());
+    }
+
+    @Override
+    protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        // Après restauration (rotation), réaligner la visibilité sur le rôle coché.
+        findViewById(R.id.layout_register_prestataire).setVisibility(
+                rgRole.getCheckedRadioButtonId() == R.id.rb_register_prestataire
+                        ? View.VISIBLE : View.GONE);
+    }
+
+    private static String texte(EditText champ) {
+        return champ.getText().toString().trim();
+    }
+
+    private boolean refuser(EditText champ, int message) {
+        champ.setError(getString(message));
+        champ.requestFocus();
+        return false;
+    }
+
+    private boolean saisieValide(boolean prestataire) {
+        if (texte(etNom).isEmpty()) {
+            return refuser(etNom, R.string.error_nom_requis);
         }
-
-        if (savedInstanceState != null) {
-            etNom.setText(savedInstanceState.getString(STATE_NOM, ""));
-            etEmail.setText(savedInstanceState.getString(STATE_EMAIL, ""));
-            if (SessionManager.ROLE_PRESTATAIRE.equals(savedInstanceState.getString(STATE_ROLE))) {
-                rgRole.check(R.id.rb_register_prestataire);
-            } else {
-                rgRole.check(R.id.rb_register_client);
-            }
+        if (!Validation.emailValide(texte(etEmail))) {
+            return refuser(etEmail, R.string.error_email_invalide);
         }
-
-        btnCreer.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                creerCompte();
-            }
-        });
-
-        tvConnexion.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        if (!Validation.telephoneValide(texte(etTelephone))) {
+            return refuser(etTelephone, R.string.error_telephone_invalide);
+        }
+        if (prestataire && texte(etVille).isEmpty()) {
+            return refuser(etVille, R.string.khadma_error_champ_requis);
+        }
+        if (!Validation.motDePasseValide(etMotDePasse.getText().toString())) {
+            return refuser(etMotDePasse, R.string.error_mot_de_passe_court);
+        }
+        if (!etMotDePasse.getText().toString().equals(etConfirmation.getText().toString())) {
+            return refuser(etConfirmation, R.string.error_confirmation_differente);
+        }
+        if (prestataire && spinnerMetier.getSelectedItem() == null) {
+            toast(R.string.error_aucune_categorie);
+            return false;
+        }
+        return true;
     }
 
     private void creerCompte() {
-        String nom = etNom.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
+        boolean prestataire = rgRole.getCheckedRadioButtonId() == R.id.rb_register_prestataire;
+        if (!saisieValide(prestataire)) {
+            return;
+        }
+        String nom = texte(etNom);
+        String email = texte(etEmail);
+        String telephone = texte(etTelephone);
+        String ville = texte(etVille);
         String motDePasse = etMotDePasse.getText().toString();
-        String confirmation = etConfirmation.getText().toString();
+        String role = prestataire ? KhadmaContract.ROLE_PRESTATAIRE : KhadmaContract.ROLE_CLIENT;
+        String metier = prestataire ? spinnerMetier.getSelectedItem().toString() : null;
+        String description = texte(etDescription);
+        String zone = texte(etZone);
 
-        etNom.setError(null);
-        etEmail.setError(null);
-        etMotDePasse.setError(null);
-        etConfirmation.setError(null);
-
-        if (TextUtils.isEmpty(nom)) {
-            etNom.setError(getString(R.string.error_nom_requis));
-            etNom.requestFocus();
-            return;
-        }
-        if (TextUtils.isEmpty(email)) {
-            etEmail.setError(getString(R.string.error_email_requis));
-            etEmail.requestFocus();
-            return;
-        }
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            etEmail.setError(getString(R.string.error_email_invalide));
-            etEmail.requestFocus();
-            return;
-        }
-        if (TextUtils.isEmpty(motDePasse)) {
-            etMotDePasse.setError(getString(R.string.error_mot_de_passe_requis));
-            etMotDePasse.requestFocus();
-            return;
-        }
-        if (motDePasse.length() < LONGUEUR_MIN_MOT_DE_PASSE) {
-            etMotDePasse.setError(getString(R.string.error_mot_de_passe_court));
-            etMotDePasse.requestFocus();
-            return;
-        }
-        if (TextUtils.isEmpty(confirmation)) {
-            etConfirmation.setError(getString(R.string.error_confirmation_requise));
-            etConfirmation.requestFocus();
-            return;
-        }
-        if (!motDePasse.equals(confirmation)) {
-            etConfirmation.setError(getString(R.string.error_confirmation_differente));
-            etConfirmation.requestFocus();
-            return;
-        }
-
-        String role = (rgRole.getCheckedRadioButtonId() == R.id.rb_register_prestataire)
-                ? SessionManager.ROLE_PRESTATAIRE
-                : SessionManager.ROLE_CLIENT;
-
-        if (emailExiste(email)) {
-            etEmail.setError(getString(R.string.error_email_deja_utilise));
-            etEmail.requestFocus();
-            return;
-        }
-
-        long idUtilisateur = utilisateurDao.ajouter(nom, email, null, role, null);
-        if (idUtilisateur == -1L) {
-            Toast.makeText(this, R.string.error_creation_compte_impossible, Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        if (SessionManager.ROLE_PRESTATAIRE.equals(role)) {
-            prestataireDao.ajouter(idUtilisateur, "", null, null, null, null);
-        }
-
-        String id = String.valueOf(idUtilisateur);
-        SessionManager.ouvrirSession(this, id, nom, email, role);
-
-        Class<?> destination;
-        if (KhadmaContract.ROLE_ADMIN.equals(role)) {
-            destination = com.example.khadma.ui.admin.AdminDashboardActivity.class;
-        } else if (SessionManager.ROLE_PRESTATAIRE.equals(role)) {
-            destination = com.example.khadma.ui.ProviderPendingActivity.class;
-        } else {
-            destination = com.example.khadma.ui.AccueilActivity.class;
-        }
-        Intent intent = new Intent(this, destination);
-        intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_ID, id);
-        intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_NOM, nom);
-        intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_EMAIL, email);
-        intent.putExtra(IntentKeys.EXTRA_UTILISATEUR_ROLE, role);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
-    }
-
-    private boolean emailExiste(String email) {
-        Cursor cursor = utilisateurDao.trouverParEmail(email);
-        try {
-            return cursor.moveToFirst();
-        } finally {
-            cursor.close();
-        }
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        String role = (rgRole.getCheckedRadioButtonId() == R.id.rb_register_prestataire)
-                ? SessionManager.ROLE_PRESTATAIRE
-                : SessionManager.ROLE_CLIENT;
-        outState.putString(STATE_NOM, etNom.getText().toString().trim());
-        outState.putString(STATE_EMAIL, etEmail.getText().toString().trim());
-        outState.putString(STATE_ROLE, role);
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d(TAG, "onStart");
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        Log.d(TAG, "onResume");
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        Log.d(TAG, "onStop");
-    }
-
-    @Override
-    protected void onRestart() {
-        super.onRestart();
-        Log.d(TAG, "onRestart");
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (dbHelper != null) {
-            dbHelper.close();
-        }
-        super.onDestroy();
-        Log.d(TAG, "onDestroy");
+        ProgressBar progression = findViewById(R.id.progress_register);
+        btnCreer.setEnabled(false);
+        executer(progression, () -> {
+            UtilisateurDao dao = new UtilisateurDao(dbHelper);
+            if (dao.getUserByEmail(email) != null) {
+                return null;
+            }
+            long id = dao.registerUser(nom, email, motDePasse, telephone, ville, role,
+                    metier, description, zone);
+            if (id == -1L) {
+                throw new IllegalStateException("Inscription refusee");
+            }
+            return dao.getUserById(id);
+        }, (Utilisateur u) -> {
+            btnCreer.setEnabled(true);
+            if (u == null) {
+                refuser(etEmail, R.string.error_email_deja_utilise);
+                return;
+            }
+            SessionManager.ouvrirSession(this, u.getId());
+            ouvrirRacine(intentAccueil(this, dbHelper, u));
+        });
     }
 }

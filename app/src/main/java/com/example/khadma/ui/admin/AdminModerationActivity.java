@@ -2,210 +2,113 @@ package com.example.khadma.ui.admin;
 
 import android.database.Cursor;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.MenuItem;
 import android.view.View;
-import android.widget.ListView;
+import android.widget.Button;
 import android.widget.PopupMenu;
 import android.widget.SimpleCursorAdapter;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 
 import com.example.khadma.R;
 import com.example.khadma.data.AvisDao;
 import com.example.khadma.data.KhadmaContract;
-import com.example.khadma.data.KhadmaDbHelper;
-import com.example.khadma.data.PrestataireDao;
-import com.example.khadma.util.SessionManager;
+import com.example.khadma.data.MessageDao;
 
-public class AdminModerationActivity extends AppCompatActivity {
+/** Modération des avis et des messages, un bouton basculant d'une liste à l'autre. */
+public class AdminModerationActivity extends AdminListeActivity {
 
-    private static final String TAG = "AdminModerationActivity";
+    private static final String STATE_MESSAGES = "state_messages";
 
-    private KhadmaDbHelper dbHelper;
     private AvisDao avisDao;
-    private PrestataireDao prestataireDao;
-    private SimpleCursorAdapter adapter;
-    private Cursor curseurActuel;
-
-    private ListView liste;
-    private View layoutVide;
-    private View layoutErreur;
+    private MessageDao messageDao;
+    private volatile boolean messages;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate");
-        setContentView(R.layout.activity_admin_moderation);
-
-        dbHelper = new KhadmaDbHelper(this);
-        avisDao = new AvisDao(dbHelper);
-        prestataireDao = new PrestataireDao(dbHelper);
-
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        liste = findViewById(R.id.liste_admin_moderation);
-        layoutVide = findViewById(R.id.layout_admin_moderation_vide);
-        layoutErreur = findViewById(R.id.layout_admin_moderation_erreur);
-
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.admin_action_moderation);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (!initialiser(savedInstanceState, R.layout.activity_admin_moderation,
+                R.string.admin_action_moderation, R.id.liste_admin_moderation,
+                R.id.layout_admin_moderation_vide, R.id.layout_admin_moderation_erreur,
+                R.id.progress_admin_moderation, R.id.btn_admin_moderation_reessayer)) {
+            return;
         }
+        avisDao = new AvisDao(dbHelper);
+        messageDao = new MessageDao(dbHelper);
+        messages = savedInstanceState != null && savedInstanceState.getBoolean(STATE_MESSAGES);
 
-        adapter = new SimpleCursorAdapter(this, R.layout.item_admin_avis, null,
-                new String[]{
-                        "nom_client",
-                        KhadmaContract.COL_NOTE,
-                        KhadmaContract.COL_COMMENTAIRE,
-                        KhadmaContract.COL_PRESTATAIRE_ID
-                },
-                new int[]{
-                        R.id.tv_admin_avis_client,
-                        R.id.tv_admin_avis_note,
-                        R.id.tv_admin_avis_commentaire,
-                        R.id.tv_admin_avis_prestataire
-                }, 0);
-        adapter.setViewBinder((view, cursor, columnIndex) -> {
-            if (view.getId() == R.id.tv_admin_avis_note) {
-                int note = cursor.getInt(cursor.getColumnIndexOrThrow(KhadmaContract.COL_NOTE));
-                ((TextView) view).setText(getString(R.string.item_avis_note_format, (float) note));
-                return true;
-            }
-            if (view.getId() == R.id.tv_admin_avis_prestataire) {
-                long prestataireId = cursor.getLong(cursor.getColumnIndexOrThrow(
-                        KhadmaContract.COL_PRESTATAIRE_ID));
-                Cursor pCursor = prestataireDao.trouverParId(prestataireId);
-                try {
-                    if (pCursor.moveToFirst()) {
-                        String nom = pCursor.getString(pCursor.getColumnIndexOrThrow(KhadmaContract.COL_NOM));
-                        ((TextView) view).setText(nom);
-                    }
-                } finally {
-                    pCursor.close();
-                }
+        Button bascule = findViewById(R.id.btn_admin_moderation_bascule);
+        bascule.setOnClickListener(v -> {
+            messages = !messages;
+            installerAdaptateur(bascule);
+            actualiserListe();
+        });
+        installerAdaptateur(bascule);
+        liste.setOnItemClickListener((parent, view, position, id) -> ouvrirMenu(view, id));
+        liste.setOnItemLongClickListener((parent, view, position, id) -> {
+            ouvrirMenu(view, id);
+            return true;
+        });
+    }
+
+    /** Les deux listes partagent la même ligne : auteur, information, texte, destinataire. */
+    private void installerAdaptateur(Button bascule) {
+        if (adapter != null) {
+            adapter.changeCursor(null);
+        }
+        bascule.setText(messages ? R.string.admin_voir_avis : R.string.admin_voir_messages);
+        String[] colonnes = messages
+                ? new String[]{"nom_expediteur", KhadmaContract.COL_ENVOYE_LE,
+                KhadmaContract.COL_CONTENU, "nom_destinataire"}
+                : new String[]{"nom_client", KhadmaContract.COL_NOTE,
+                KhadmaContract.COL_COMMENTAIRE, "nom_prestataire"};
+        adapter = new SimpleCursorAdapter(this, R.layout.item_admin_avis, null, colonnes,
+                new int[]{R.id.tv_admin_avis_client, R.id.tv_admin_avis_note,
+                        R.id.tv_admin_avis_commentaire, R.id.tv_admin_avis_prestataire}, 0);
+        adapter.setViewBinder((view, c, column) -> {
+            if (!messages && view.getId() == R.id.tv_admin_avis_note) {
+                ((TextView) view).setText(getString(R.string.item_avis_note_format, (float) c.getInt(column)));
                 return true;
             }
             return false;
         });
-
         liste.setAdapter(adapter);
-        liste.setOnItemLongClickListener((parent, view, position, id) -> {
-            ouvrirPopupMenu(view, id);
-            return true;
-        });
-
-        chargerAvis();
     }
 
-    private void chargerAvis() {
-        findViewById(R.id.progress_admin_moderation).setVisibility(View.VISIBLE);
-        liste.setVisibility(View.GONE);
-        layoutVide.setVisibility(View.GONE);
-        layoutErreur.setVisibility(View.GONE);
-
-        new Thread(() -> {
-            try {
-                Cursor curseur = avisDao.lister();
-                runOnUiThread(() -> {
-                    if (curseurActuel != null) {
-                        curseurActuel.close();
-                    }
-                    curseurActuel = curseur;
-                    adapter.swapCursor(curseur);
-                    if (curseur.getCount() == 0) {
-                        liste.setVisibility(View.GONE);
-                        layoutVide.setVisibility(View.VISIBLE);
-                    } else {
-                        liste.setVisibility(View.VISIBLE);
-                        layoutVide.setVisibility(View.GONE);
-                    }
-                    findViewById(R.id.progress_admin_moderation).setVisibility(View.GONE);
-                    layoutErreur.setVisibility(View.GONE);
-                });
-            } catch (Exception e) {
-                Log.e(TAG, "Echec chargement avis", e);
-                runOnUiThread(() -> {
-                    findViewById(R.id.progress_admin_moderation).setVisibility(View.GONE);
-                    liste.setVisibility(View.GONE);
-                    layoutVide.setVisibility(View.GONE);
-                    layoutErreur.setVisibility(View.VISIBLE);
-                });
-            }
-        }).start();
+    @Override
+    protected Cursor requete() {
+        return messages ? messageDao.getAllMessages() : avisDao.getAllReviews();
     }
 
-    private void ouvrirPopupMenu(View view, long avisId) {
+    private void ouvrirMenu(View view, long id) {
         PopupMenu popup = new PopupMenu(this, view);
         popup.getMenu().add(R.string.admin_action_supprimer);
         popup.setOnMenuItemClickListener(item -> {
-            String titre = item.getTitle().toString();
-            if (titre.equals(getString(R.string.admin_action_supprimer))) {
-                confirmerSuppression(avisId);
-            }
+            confirmerSuppression(id, messages);
             return true;
         });
         popup.show();
     }
 
-    private void confirmerSuppression(long avisId) {
+    private void confirmerSuppression(long id, boolean message) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.admin_dialog_confirmer_suppression_titre)
                 .setMessage(R.string.admin_dialog_confirmer_suppression_message)
-                .setPositiveButton(R.string.admin_action_supprimer, (dialog, which) -> {
-                    new Thread(() -> {
-                        try {
-                            Cursor curseur = avisDao.trouverParId(avisId);
-                            long prestataireId = -1;
-                            if (curseur.moveToFirst()) {
-                                prestataireId = curseur.getLong(curseur.getColumnIndexOrThrow(
-                                        KhadmaContract.COL_PRESTATAIRE_ID));
-                            }
-                            curseur.close();
-
-                            int lignes = avisDao.supprimer(avisId);
-                            if (lignes > 0) {
-                                double noteMoyenne = avisDao.calculerNoteMoyenne(prestataireId);
-                                int nombreAvis = avisDao.compterParPrestataire(prestataireId);
-                                prestataireDao.modifierNoteMoyenne(prestataireId, noteMoyenne, nombreAvis);
-
-                                runOnUiThread(() -> {
-                                    Toast.makeText(this, R.string.admin_msg_prestataire_supprime,
-                                            Toast.LENGTH_SHORT).show();
-                                    chargerAvis();
-                                });
-                            }
-                        } catch (Exception e) {
-                            Log.e(TAG, "Echec suppression avis", e);
-                        }
-                    }).start();
-                })
+                .setPositiveButton(R.string.admin_action_supprimer, (d, w) -> modifier(() -> {
+                    int lignes = message ? messageDao.deleteMessage(id) : avisDao.deleteReview(id);
+                    if (lignes != 1) {
+                        return false;
+                    }
+                    journaliser("SUPPRESSION", message ? "MESSAGE" : "AVIS", id, null);
+                    return true;
+                }, R.string.admin_msg_element_supprime, R.string.error_operation))
                 .setNegativeButton(R.string.btn_annuler, null)
                 .show();
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (curseurActuel != null) {
-            curseurActuel.close();
-        }
-        if (dbHelper != null) {
-            dbHelper.close();
-        }
-        super.onDestroy();
-        Log.d(TAG, "onDestroy");
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_MESSAGES, messages);
     }
 }

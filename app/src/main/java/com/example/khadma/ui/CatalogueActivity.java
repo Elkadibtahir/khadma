@@ -1,12 +1,9 @@
 package com.example.khadma.ui;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -16,6 +13,8 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Menu;
@@ -24,23 +23,19 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.khadma.R;
 import com.example.khadma.api.RemoteApi;
-import com.example.khadma.api.PrestataireDto;
-import com.example.khadma.data.DonneesDemo;
-import com.example.khadma.data.KhadmaContract;
-import com.example.khadma.data.KhadmaDbHelper;
+import com.example.khadma.data.CategorieDao;
 import com.example.khadma.data.PrestataireDao;
 import com.example.khadma.modele.Prestataire;
 import com.example.khadma.ui.adapter.PrestataireAdapter;
@@ -51,16 +46,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-public class CatalogueActivity extends AppCompatActivity {
+public class CatalogueActivity extends BaseActivity {
 
     private static final String TAG = "CatalogueActivity";
     private static final int REQUEST_CODE_LOCALISATION = 100;
     private static final long DELAI_LOCALISATION_MS = 12000L;
-    private static final long DELAI_CHARGEMENT_MS = 400L;
     private static final String STATE_PERMISSION_DEMANDEE = "state_permission_demandee";
 
     private static final int TRI_DISTANCE = 0;
@@ -72,7 +64,7 @@ public class CatalogueActivity extends AppCompatActivity {
     private static final int ACTION_LOCALISATION_GPS = 2;
     private static final int ACTION_LOCALISATION_REESSAYER = 3;
 
-    private Toolbar toolbar;
+    private EditText etRecherche;
     private Spinner spinnerCategorie;
     private Spinner spinnerTri;
     private TextView tvLocalisation;
@@ -83,12 +75,10 @@ public class CatalogueActivity extends AppCompatActivity {
     private View layoutVide;
     private View layoutErreur;
 
-    private KhadmaDbHelper dbHelper;
     private PrestataireDao prestataireDao;
     private PrestataireAdapter adaptateur;
-    private String[] categories;
+    private List<String> categories;
 
-    private final ExecutorService executeur = Executors.newSingleThreadExecutor();
     private final Handler handlerPrincipal = new Handler(Looper.getMainLooper());
 
     private LocationManager locationManager;
@@ -101,8 +91,6 @@ public class CatalogueActivity extends AppCompatActivity {
     private int triCourant = TRI_NOTE;
     private int actionLocalisation = ACTION_LOCALISATION_AUCUNE;
     private int generationChargement = 0;
-    private boolean chargementEnCours = false;
-    private String cleChargementCourante = null;
 
     private final Runnable expirationLocalisation = new Runnable() {
         @Override
@@ -128,17 +116,22 @@ public class CatalogueActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate");
         setContentView(R.layout.activity_catalogue);
+        if (!exigerRole()) {
+            return;
+        }
+        configurerBarre(R.string.title_catalogue, true);
 
         if (savedInstanceState != null) {
             permissionDemandee = savedInstanceState.getBoolean(STATE_PERMISSION_DEMANDEE, false);
         }
 
-        dbHelper = new KhadmaDbHelper(this);
         prestataireDao = new PrestataireDao(dbHelper);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        categories = getResources().getStringArray(R.array.catalogue_categories);
+        categories = new ArrayList<>();
+        categories.add(getString(R.string.catalogue_tous_metiers));
+        categories.addAll(new CategorieDao(dbHelper).getCategoryNames());
 
-        toolbar = findViewById(R.id.toolbar);
+        etRecherche = findViewById(R.id.et_catalogue_recherche);
         spinnerCategorie = findViewById(R.id.spinner_catalogue_categorie);
         spinnerTri = findViewById(R.id.spinner_catalogue_tri);
         tvLocalisation = findViewById(R.id.tv_catalogue_localisation);
@@ -148,12 +141,6 @@ public class CatalogueActivity extends AppCompatActivity {
         progressCatalogue = findViewById(R.id.progress_catalogue);
         layoutVide = findViewById(R.id.layout_catalogue_vide);
         layoutErreur = findViewById(R.id.layout_catalogue_erreur);
-
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.title_catalogue);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
 
         adaptateur = new PrestataireAdapter(this, new ArrayList<Prestataire>());
         listeCatalogue.setAdapter(adaptateur);
@@ -179,19 +166,26 @@ public class CatalogueActivity extends AppCompatActivity {
                 surActionLocalisation();
             }
         });
-        btnReessayerCatalogue.setOnClickListener(new View.OnClickListener() {
+        btnReessayerCatalogue.setOnClickListener(v -> chargerCatalogue());
+        etRecherche.addTextChangedListener(new TextWatcher() {
             @Override
-            public void onClick(View v) {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
                 chargerCatalogue();
             }
-        });
 
-        chargerCatalogue();
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 
     private void configurerSpinnerCategorie() {
-        ArrayAdapter<CharSequence> adaptateurCategorie = ArrayAdapter.createFromResource(
-                this, R.array.catalogue_categories, android.R.layout.simple_spinner_item);
+        ArrayAdapter<String> adaptateurCategorie = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, categories);
         adaptateurCategorie.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerCategorie.setAdapter(adaptateurCategorie);
         spinnerCategorie.setSelection(0, false);
@@ -254,118 +248,37 @@ public class CatalogueActivity extends AppCompatActivity {
 
     private String metierSelectionne() {
         int position = spinnerCategorie.getSelectedItemPosition();
-        if (position > 0 && categories != null && position < categories.length) {
-            return categories[position];
+        if (position > 0 && position < categories.size()) {
+            return categories.get(position);
         }
         return null;
     }
 
     private void chargerCatalogue() {
         final String metier = metierSelectionne();
+        final String recherche = etRecherche.getText().toString();
         final int tri = triCourant;
         final Location position = positionUtilisateur;
-        final String cle = (metier == null ? "*" : metier) + "|" + tri + "|"
-                + (position == null ? "-" : position.getLatitude() + "," + position.getLongitude());
-        if (chargementEnCours && cle.equals(cleChargementCourante)) {
-            return;
-        }
-        chargementEnCours = true;
-        cleChargementCourante = cle;
         final int generation = ++generationChargement;
 
-        afficherChargementCatalogue(true);
-        executeur.execute(new Runnable() {
-            @Override
-            public void run() {
-                List<Prestataire> resultat = null;
-                Exception erreur = null;
-                try {
-                    Thread.sleep(DELAI_CHARGEMENT_MS);
-                    resultat = chargerPrestataires(metier, tri, position);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                } catch (Exception e) {
-                    Log.e(TAG, "Echec du chargement du catalogue", e);
-                    erreur = e;
-                }
-                final List<Prestataire> resultatFinal = resultat;
-                final Exception erreurFinale = erreur;
-                handlerPrincipal.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (isFinishing() || isDestroyed() || generation != generationChargement) {
-                            return;
-                        }
-                        chargementEnCours = false;
-                        cleChargementCourante = null;
-                        afficherChargementCatalogue(false);
-                        if (erreurFinale != null) {
-                            afficherErreurCatalogue();
-                        } else {
-                            afficherResultats(resultatFinal);
-                        }
+        layoutErreur.setVisibility(View.GONE);
+        executer(progressCatalogue, () -> {
+            List<Prestataire> liste = prestataireDao.getApprovedProviders(metier, recherche);
+            if (position != null) {
+                for (Prestataire p : liste) {
+                    if (p.aDesCoordonnees()) {
+                        p.setDistanceKm((float) GeoUtil.distanceKm(position.getLatitude(),
+                                position.getLongitude(), p.getLatitude(), p.getLongitude()));
                     }
-                });
-            }
-        });
-    }
-
-    private List<Prestataire> chargerPrestataires(String metier, int tri, Location position) {
-        Cursor cursor = metier == null
-                ? prestataireDao.listerApprouves()
-                : prestataireDao.listerApprouvesParMetier(metier);
-        List<Prestataire> liste = new ArrayList<>();
-        try {
-            int idxId = cursor.getColumnIndexOrThrow("_id");
-            int idxUtilisateurId = cursor.getColumnIndexOrThrow(KhadmaContract.COL_UTILISATEUR_ID);
-            int idxMetier = cursor.getColumnIndexOrThrow(KhadmaContract.COL_METIER);
-            int idxDescription = cursor.getColumnIndexOrThrow(KhadmaContract.COL_DESCRIPTION);
-            int idxZone = cursor.getColumnIndexOrThrow(KhadmaContract.COL_ZONE_INTERVENTION);
-            int idxNote = cursor.getColumnIndexOrThrow(KhadmaContract.COL_NOTE_MOYENNE);
-            int idxNombreAvis = cursor.getColumnIndexOrThrow(KhadmaContract.COL_NOMBRE_AVIS);
-            int idxLatitude = cursor.getColumnIndexOrThrow(KhadmaContract.COL_LATITUDE);
-            int idxLongitude = cursor.getColumnIndexOrThrow(KhadmaContract.COL_LONGITUDE);
-            int idxNom = cursor.getColumnIndexOrThrow(KhadmaContract.COL_NOM);
-            int idxEmail = cursor.getColumnIndexOrThrow(KhadmaContract.COL_EMAIL);
-            int idxTelephone = cursor.getColumnIndexOrThrow(KhadmaContract.COL_TELEPHONE);
-            int idxVille = cursor.getColumnIndexOrThrow(KhadmaContract.COL_VILLE);
-
-            while (cursor.moveToNext()) {
-                Prestataire prestataire = new Prestataire();
-                prestataire.setId(cursor.getLong(idxId));
-                prestataire.setUtilisateurId(cursor.getLong(idxUtilisateurId));
-                prestataire.setMetier(lireTexte(cursor, idxMetier));
-                prestataire.setDescription(lireTexte(cursor, idxDescription));
-                prestataire.setZoneIntervention(lireTexte(cursor, idxZone));
-                prestataire.setNoteMoyenne(cursor.getDouble(idxNote));
-                prestataire.setNombreAvis(cursor.getInt(idxNombreAvis));
-                prestataire.setLatitude(lireDouble(cursor, idxLatitude));
-                prestataire.setLongitude(lireDouble(cursor, idxLongitude));
-                prestataire.setNom(lireTexte(cursor, idxNom));
-                prestataire.setEmail(lireTexte(cursor, idxEmail));
-                prestataire.setTelephone(lireTexte(cursor, idxTelephone));
-                prestataire.setVille(lireTexte(cursor, idxVille));
-                if (position != null && prestataire.aDesCoordonnees()) {
-                    prestataire.setDistanceKm((float) GeoUtil.distanceKm(
-                            position.getLatitude(), position.getLongitude(),
-                            prestataire.getLatitude(), prestataire.getLongitude()));
                 }
-                liste.add(prestataire);
             }
-        } finally {
-            cursor.close();
-        }
-        trierPrestataires(liste, tri);
-        return liste;
-    }
-
-    private static String lireTexte(Cursor cursor, int index) {
-        return cursor.isNull(index) ? null : cursor.getString(index);
-    }
-
-    private static Double lireDouble(Cursor cursor, int index) {
-        return cursor.isNull(index) ? null : cursor.getDouble(index);
+            trierPrestataires(liste, tri);
+            return liste;
+        }, liste -> {
+            if (generation == generationChargement) {
+                afficherResultats(liste);
+            }
+        }, e -> afficherErreurCatalogue());
     }
 
     private void trierPrestataires(List<Prestataire> liste, int tri) {
@@ -414,15 +327,6 @@ public class CatalogueActivity extends AppCompatActivity {
             return comparaison;
         }
         return a.getNom().compareToIgnoreCase(b.getNom());
-    }
-
-    private void afficherChargementCatalogue(boolean enCours) {
-        progressCatalogue.setVisibility(enCours ? View.VISIBLE : View.GONE);
-        if (enCours) {
-            listeCatalogue.setVisibility(View.GONE);
-            layoutVide.setVisibility(View.GONE);
-            layoutErreur.setVisibility(View.GONE);
-        }
     }
 
     private void afficherResultats(List<Prestataire> resultat) {
@@ -686,79 +590,38 @@ public class CatalogueActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_accueil, menu);
+        getMenuInflater().inflate(R.menu.menu_catalogue, menu);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.action_accueil_filtrer) {
-            spinnerCategorie.performClick();
-            return true;
-        } else if (id == R.id.action_accueil_rafraichir) {
-            syncFromApi();
-            return true;
-        } else if (id == R.id.action_accueil_changer_role) {
-            Toast.makeText(this, "Utilisez l'accueil pour changer de rôle.", Toast.LENGTH_SHORT).show();
-            return true;
-        } else if (id == R.id.action_accueil_aide) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.aide_titre)
-                    .setMessage(R.string.aide_message)
-                    .setPositiveButton(R.string.btn_annuler, null)
-                    .show();
-            return true;
-        } else if (id == R.id.action_accueil_deconnexion) {
-            setResult(RESULT_OK);
-            finish();
-            return true;
-        }
-        if (item.getItemId() == android.R.id.home) {
-            finish();
+        if (item.getItemId() == R.id.action_catalogue_actualiser) {
+            actualiserCoordonnees();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    private void syncFromApi() {
-        afficherChargementCatalogue(true);
-        RemoteApi.fetchPrestataires(new RemoteApi.Callback() {
-            @Override
-            public void onResult(List<PrestataireDto> prestataires, boolean success) {
-                if (!isFinishing() && !isDestroyed()) {
-                    if (success) {
-                        afficherResultatsApi(prestataires);
-                        Toast.makeText(CatalogueActivity.this, R.string.api_sync_ok, Toast.LENGTH_SHORT).show();
-                    } else {
-                        chargerCatalogue();
-                        Toast.makeText(CatalogueActivity.this, R.string.api_sync_echec, Toast.LENGTH_SHORT).show();
+    /** Complète les coordonnées manquantes via l'API REST ; la liste locale reste le repli. */
+    private void actualiserCoordonnees() {
+        executer(progressCatalogue, () -> {
+            for (Prestataire p : prestataireDao.getApprovedProviders(null, null)) {
+                if (!p.aDesCoordonnees() && p.getVille() != null && !p.getVille().isEmpty()) {
+                    double[] position = RemoteApi.geocoder(p.getVille());
+                    if (position != null) {
+                        prestataireDao.updateProviderCoordinates(p.getId(), position[0], position[1]);
                     }
                 }
             }
+            return true;
+        }, ok -> {
+            toast(R.string.api_sync_ok);
+            chargerCatalogue();
+        }, e -> {
+            Toast.makeText(this, ProfilActivity.messageReseau(e), Toast.LENGTH_LONG).show();
+            chargerCatalogue();
         });
-    }
-
-    private void afficherResultatsApi(List<PrestataireDto> dtos) {
-        adaptateur.clear();
-        if (dtos != null) {
-            for (PrestataireDto dto : dtos) {
-                Prestataire p = new Prestataire();
-                p.setId(dto.id);
-                p.setNom(dto.nom);
-                p.setMetier(dto.metier);
-                p.setVille(dto.ville);
-                p.setNoteMoyenne(dto.note);
-                p.setNombreAvis(0);
-                adaptateur.add(p);
-            }
-        }
-        adaptateur.notifyDataSetChanged();
-        boolean vide = dtos == null || dtos.isEmpty();
-        layoutVide.setVisibility(vide ? View.VISIBLE : View.GONE);
-        listeCatalogue.setVisibility(vide ? View.GONE : View.VISIBLE);
-        layoutErreur.setVisibility(View.GONE);
-        progressCatalogue.setVisibility(View.GONE);
     }
 
     @Override
@@ -768,15 +631,12 @@ public class CatalogueActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d(TAG, "onStart");
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
-        Log.d(TAG, "onResume");
+        if (adaptateur == null) {
+            return;
+        }
+        chargerCatalogue();
         if (positionUtilisateur == null) {
             if (aPermissionLocalisation()) {
                 demarrerLocalisation();
@@ -791,32 +651,14 @@ public class CatalogueActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
         arreterEcouteLocalisation();
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        Log.d(TAG, "onStop");
-    }
-
-    @Override
-    protected void onRestart() {
-        super.onRestart();
-        Log.d(TAG, "onRestart");
+        super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         arreterEcouteLocalisation();
         handlerPrincipal.removeCallbacksAndMessages(null);
-        executeur.shutdownNow();
-        if (dbHelper != null) {
-            dbHelper.close();
-        }
         super.onDestroy();
-        Log.d(TAG, "onDestroy");
     }
 }

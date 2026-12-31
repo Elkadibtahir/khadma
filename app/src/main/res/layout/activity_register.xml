@@ -66,6 +66,30 @@
                 android:textSize="@dimen/text_body" />
 
             <EditText
+                android:id="@+id/et_register_telephone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/hint_telephone"
+                android:inputType="phone"
+                android:minHeight="@dimen/touch_min"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <EditText
+                android:id="@+id/et_register_ville"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/label_ville"
+                android:inputType="textCapWords"
+                android:minHeight="@dimen/touch_min"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <EditText
                 android:id="@+id/et_register_mot_de_passe"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -97,7 +121,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_m"
-                android:text="@string/label_role_demo"
+                android:text="@string/label_je_suis"
                 android:textColor="@color/khadma_text_secondary"
                 android:textSize="@dimen/text_caption" />
 
@@ -124,6 +148,59 @@
                     android:text="@string/role_prestataire"
                     android:textColor="@color/khadma_on_surface" />
             </RadioGroup>
+
+            <LinearLayout
+                android:id="@+id/layout_register_prestataire"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="@string/label_metier"
+                    android:textColor="@color/khadma_text_secondary"
+                    android:textSize="@dimen/text_caption" />
+
+                <Spinner
+                    android:id="@+id/spinner_register_metier"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_min" />
+
+                <EditText
+                android:id="@+id/et_register_zone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/label_zone"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_min"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+                <EditText
+                android:id="@+id/et_register_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/label_description"
+                android:inputType="textMultiLine"
+                android:minHeight="@dimen/touch_min"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progress_register"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/btn_register_creer"

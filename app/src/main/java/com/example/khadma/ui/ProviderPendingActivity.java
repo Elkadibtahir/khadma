@@ -2,89 +2,72 @@ package com.example.khadma.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.MenuItem;
-import android.view.View;
-import android.widget.Button;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import android.widget.TextView;
 
 import com.example.khadma.R;
-import com.example.khadma.util.IntentKeys;
-import com.example.khadma.util.SessionManager;
+import com.example.khadma.data.KhadmaContract;
+import com.example.khadma.data.PrestataireDao;
+import com.example.khadma.modele.Prestataire;
 
-public class ProviderPendingActivity extends AppCompatActivity {
-
-    private static final String TAG = "ProviderPendingActivity";
+/** Écran des prestataires EN_ATTENTE, REFUSE ou SUSPENDU. */
+public class ProviderPendingActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate");
         setContentView(R.layout.activity_provider_pending);
-
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.provider_pending_titre);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (!exigerRole(KhadmaContract.ROLE_PRESTATAIRE)) {
+            return;
         }
-
-        Button btnDeconnexion = findViewById(R.id.btn_pending_deconnexion);
-        btnDeconnexion.setOnClickListener(v -> seDeconnecter());
-    }
-
-    private void seDeconnecter() {
-        SessionManager.fermerSession(this);
-        Intent intent = new Intent(this, com.example.khadma.ui.LoginActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+        configurerBarre(R.string.provider_pending_titre, false);
+        findViewById(R.id.btn_pending_deconnexion).setOnClickListener(v -> deconnecter());
+        findViewById(R.id.btn_pending_profil).setOnClickListener(v ->
+                startActivity(new Intent(this, ProfilActivity.class)));
+        findViewById(R.id.btn_pending_actualiser).setOnClickListener(v -> actualiser());
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            seDeconnecter();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d(TAG, "onStart");
+    protected boolean autoriserNonApprouve() {
+        return true;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        Log.d(TAG, "onResume");
+        if (utilisateur != null) {
+            actualiser();
+        }
     }
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        Log.d(TAG, "onStop");
-    }
-
-    @Override
-    protected void onRestart() {
-        super.onRestart();
-        Log.d(TAG, "onRestart");
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        Log.d(TAG, "onDestroy");
+    private void actualiser() {
+        Prestataire p = new PrestataireDao(dbHelper).getProviderByUserId(utilisateur.getId());
+        String statut = p == null ? KhadmaContract.PRESTATIAIRE_STATUT_EN_ATTENTE : p.getStatut();
+        if (KhadmaContract.PRESTATIAIRE_STATUT_APPROUVE.equals(statut)) {
+            ouvrirRacine(new Intent(this, AccueilActivity.class));
+            return;
+        }
+        int titre = R.string.provider_pending_titre;
+        int message = R.string.provider_pending_message;
+        String icone = "⏳";
+        if (KhadmaContract.PRESTATIAIRE_STATUT_REFUSE.equals(statut)) {
+            titre = R.string.provider_refuse_titre;
+            message = R.string.provider_refuse_message;
+            icone = "✖";
+        } else if (KhadmaContract.PRESTATIAIRE_STATUT_SUSPENDU.equals(statut)) {
+            titre = R.string.provider_suspendu_titre;
+            message = R.string.provider_suspendu_message;
+            icone = "⛔";
+        }
+        ((TextView) findViewById(R.id.tv_pending_icon)).setText(icone);
+        ((TextView) findViewById(R.id.tv_pending_titre)).setText(titre);
+        ((TextView) findViewById(R.id.tv_pending_message)).setText(message);
+        String motif = p == null ? null : p.getMotifStatut();
+        ((TextView) findViewById(R.id.tv_pending_detail)).setText(motif == null || motif.isEmpty()
+                ? getString(R.string.provider_pending_detail)
+                : getString(R.string.provider_motif, motif));
+        setTitle(titre);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(titre);
+        }
     }
 }

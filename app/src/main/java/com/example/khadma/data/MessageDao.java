@@ -6,28 +6,12 @@ import android.database.Cursor;
 public class MessageDao {
 
     private static final String REQUETE_SELECTION =
-            "SELECT m." + KhadmaContract.COL_ID + " AS _id, "
-                    + "m." + KhadmaContract.COL_EXPEDITEUR_ID + ", "
-                    + "m." + KhadmaContract.COL_DESTINATAIRE_ID + ", "
-                    + "m." + KhadmaContract.COL_RESERVATION_ID + ", "
-                    + "m." + KhadmaContract.COL_CONTENU + ", "
-                    + "m." + KhadmaContract.COL_ENVOYE_LE + ", "
-                    + "m." + KhadmaContract.COL_LU + ", "
-                    + "e." + KhadmaContract.COL_NOM + " AS nom_expediteur, "
-                    + "d." + KhadmaContract.COL_NOM + " AS nom_destinataire "
+            "SELECT m.id AS _id, m.expediteur_id, m.destinataire_id, m.reservation_id, m.contenu, "
+                    + "datetime(m.envoye_le, 'localtime') AS envoye_le, m.lu, "
+                    + "e.nom AS nom_expediteur, d.nom AS nom_destinataire "
                     + "FROM " + KhadmaContract.TABLE_MESSAGES + " m "
-                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " e "
-                    + "ON e." + KhadmaContract.COL_ID + " = m." + KhadmaContract.COL_EXPEDITEUR_ID + " "
-                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " d "
-                    + "ON d." + KhadmaContract.COL_ID + " = m." + KhadmaContract.COL_DESTINATAIRE_ID;
-
-    private static final String ORDRE_CHRONOLOGIQUE =
-            " ORDER BY m." + KhadmaContract.COL_ENVOYE_LE + " ASC, "
-                    + "m." + KhadmaContract.COL_ID + " ASC";
-
-    private static final String ORDRE_PLUS_RECENT =
-            " ORDER BY m." + KhadmaContract.COL_ENVOYE_LE + " DESC, "
-                    + "m." + KhadmaContract.COL_ID + " DESC";
+                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " e ON e.id = m.expediteur_id "
+                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " d ON d.id = m.destinataire_id";
 
     private final KhadmaDbHelper dbHelper;
 
@@ -35,133 +19,69 @@ public class MessageDao {
         this.dbHelper = dbHelper;
     }
 
-    public long ajouter(long expediteurId, long destinataireId, Long reservationId, String contenu) {
+    /** L'expéditeur et le destinataire doivent être les deux parties de la réservation. */
+    public long sendMessage(long reservationId, long expediteurId, long destinataireId, String contenu) {
+        if (contenu == null || contenu.trim().isEmpty() || expediteurId == destinataireId
+                || !Sql.existe(dbHelper.getReadableDatabase(),
+                "SELECT 1 FROM " + KhadmaContract.TABLE_RESERVATIONS + " r INNER JOIN "
+                        + KhadmaContract.TABLE_PRESTATAIRES + " p ON p.id = r.prestataire_id"
+                        + " WHERE r.id = ? AND ((r.client_id = ? AND p.utilisateur_id = ?)"
+                        + " OR (r.client_id = ? AND p.utilisateur_id = ?))",
+                reservationId, expediteurId, destinataireId, destinataireId, expediteurId)) {
+            return -1L;
+        }
         ContentValues values = new ContentValues();
         values.put(KhadmaContract.COL_EXPEDITEUR_ID, expediteurId);
         values.put(KhadmaContract.COL_DESTINATAIRE_ID, destinataireId);
-        if (reservationId == null) {
-            values.putNull(KhadmaContract.COL_RESERVATION_ID);
-        } else {
-            values.put(KhadmaContract.COL_RESERVATION_ID, reservationId);
-        }
-        values.put(KhadmaContract.COL_CONTENU, contenu);
+        values.put(KhadmaContract.COL_RESERVATION_ID, reservationId);
+        values.put(KhadmaContract.COL_CONTENU, contenu.trim());
         values.put(KhadmaContract.COL_LU, 0);
         return dbHelper.getWritableDatabase().insert(KhadmaContract.TABLE_MESSAGES, null, values);
     }
 
-    public Cursor lister() {
-        return dbHelper.getReadableDatabase().rawQuery(REQUETE_SELECTION + ORDRE_PLUS_RECENT, null);
-    }
-
-    public Cursor listerConversation(long utilisateurA, long utilisateurB) {
-        String selection = " WHERE ((m." + KhadmaContract.COL_EXPEDITEUR_ID + " = ?"
-                + " AND m." + KhadmaContract.COL_DESTINATAIRE_ID + " = ?)"
-                + " OR (m." + KhadmaContract.COL_EXPEDITEUR_ID + " = ?"
-                + " AND m." + KhadmaContract.COL_DESTINATAIRE_ID + " = ?))";
+    public Cursor getMessagesByBooking(long reservationId) {
         return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + selection + ORDRE_CHRONOLOGIQUE,
-                new String[]{
-                        String.valueOf(utilisateurA), String.valueOf(utilisateurB),
-                        String.valueOf(utilisateurB), String.valueOf(utilisateurA)
-                });
+                REQUETE_SELECTION + " WHERE m.reservation_id = ? ORDER BY m.envoye_le ASC, m.id ASC",
+                Sql.texte(reservationId));
     }
 
-    public Cursor listerParDestinataire(long destinataireId) {
+    public Cursor getAllMessages() {
         return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE m." + KhadmaContract.COL_DESTINATAIRE_ID + " = ?"
-                        + ORDRE_PLUS_RECENT,
-                new String[]{String.valueOf(destinataireId)});
+                REQUETE_SELECTION + " ORDER BY m.envoye_le DESC, m.id DESC", null);
     }
 
-    public Cursor listerParExpediteur(long expediteurId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE m." + KhadmaContract.COL_EXPEDITEUR_ID + " = ?"
-                        + ORDRE_PLUS_RECENT,
-                new String[]{String.valueOf(expediteurId)});
+    public int countMessages(long reservationId) {
+        return (int) Sql.entier(dbHelper.getReadableDatabase(),
+                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_MESSAGES + " WHERE reservation_id = ?",
+                reservationId);
     }
 
-    public Cursor listerNonLus(long destinataireId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE m." + KhadmaContract.COL_DESTINATAIRE_ID + " = ?"
-                        + " AND m." + KhadmaContract.COL_LU + " = ?" + ORDRE_PLUS_RECENT,
-                new String[]{String.valueOf(destinataireId), "0"});
+    public int countMessages(long debut, long fin) {
+        return (int) Sql.entier(dbHelper.getReadableDatabase(),
+                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_MESSAGES
+                        + " WHERE " + Sql.entre(KhadmaContract.COL_ENVOYE_LE), debut, fin);
     }
 
-    public Cursor listerParReservation(long reservationId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE m." + KhadmaContract.COL_RESERVATION_ID + " = ?"
-                        + ORDRE_CHRONOLOGIQUE,
-                new String[]{String.valueOf(reservationId)});
-    }
-
-    public Cursor trouverParId(long id) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE m." + KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public int modifier(long id, String contenu) {
-        ContentValues values = new ContentValues();
-        values.put(KhadmaContract.COL_CONTENU, contenu);
-        return dbHelper.getWritableDatabase().update(
-                KhadmaContract.TABLE_MESSAGES,
-                values,
-                KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public int marquerCommeLu(long id) {
+    public int markBookingMessagesRead(long reservationId, long destinataireId) {
         ContentValues values = new ContentValues();
         values.put(KhadmaContract.COL_LU, 1);
-        return dbHelper.getWritableDatabase().update(
-                KhadmaContract.TABLE_MESSAGES,
-                values,
-                KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
+        return dbHelper.getWritableDatabase().update(KhadmaContract.TABLE_MESSAGES, values,
+                "reservation_id = ? AND destinataire_id = ? AND lu = 0",
+                Sql.texte(reservationId, destinataireId));
     }
 
-    public int marquerConversationCommeLue(long destinataireId, long expediteurId) {
+    public int updateMessageContent(long messageId, String contenu) {
+        if (contenu == null || contenu.trim().isEmpty()) {
+            return 0;
+        }
         ContentValues values = new ContentValues();
-        values.put(KhadmaContract.COL_LU, 1);
-        return dbHelper.getWritableDatabase().update(
-                KhadmaContract.TABLE_MESSAGES,
-                values,
-                KhadmaContract.COL_DESTINATAIRE_ID + " = ? AND "
-                        + KhadmaContract.COL_EXPEDITEUR_ID + " = ? AND "
-                        + KhadmaContract.COL_LU + " = ?",
-                new String[]{String.valueOf(destinataireId), String.valueOf(expediteurId), "0"});
+        values.put(KhadmaContract.COL_CONTENU, contenu.trim());
+        return Sql.modifier(dbHelper.getWritableDatabase(),
+                KhadmaContract.TABLE_MESSAGES, messageId, values);
     }
 
-    public int compterNonLus(long destinataireId) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_MESSAGES
-                        + " WHERE " + KhadmaContract.COL_DESTINATAIRE_ID + " = ?"
-                        + " AND " + KhadmaContract.COL_LU + " = ?",
-                new String[]{String.valueOf(destinataireId), "0"});
-        try {
-            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        } finally {
-            cursor.close();
-        }
-    }
-
-    public int supprimer(long id) {
-        return dbHelper.getWritableDatabase().delete(
-                KhadmaContract.TABLE_MESSAGES,
-                KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public int compterTousAvecDate(String dateDebut, String dateFin) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_MESSAGES
-                        + " WHERE date(" + KhadmaContract.COL_ENVOYE_LE + ") >= date(?)"
-                        + " AND date(" + KhadmaContract.COL_ENVOYE_LE + ") <= date(?)",
-                new String[]{dateDebut, dateFin});
-        try {
-            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        } finally {
-            cursor.close();
-        }
+    public int deleteMessage(long messageId) {
+        return dbHelper.getWritableDatabase().delete(KhadmaContract.TABLE_MESSAGES,
+                "id = ?", Sql.texte(messageId));
     }
 }

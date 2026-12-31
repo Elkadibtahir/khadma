@@ -127,6 +127,15 @@
                     android:minHeight="@dimen/touch_min"
                     android:text="@string/btn_appeler_prestataire"
                     android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btn_detail_partager"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_partager"
+                android:textAllCaps="false" />
             </LinearLayout>
 
             <Button
@@ -136,6 +145,15 @@
                 android:layout_marginTop="@dimen/space_m"
                 android:minHeight="@dimen/touch_min"
                 android:text="@string/btn_reserver"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btn_detail_avis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_voir_avis"
                 android:textAllCaps="false" />
 
             <LinearLayout

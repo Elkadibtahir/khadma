@@ -69,16 +69,34 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/khadma_surface"
-        android:gravity="center"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="@dimen/space_m">
 
         <Button
-            android:id="@+id/btn_pending_deconnexion"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/touch_min"
-            android:text="@string/menu_deconnexion"
-            android:textAllCaps="false" />
+                android:id="@+id/btn_pending_actualiser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_verifier_statut"
+                android:textAllCaps="false" />
+
+        <Button
+                android:id="@+id/btn_pending_profil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_modifier_profil"
+                android:textAllCaps="false" />
+
+        <Button
+                android:id="@+id/btn_pending_deconnexion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/menu_deconnexion"
+                android:textAllCaps="false" />
     </LinearLayout>
 </LinearLayout>

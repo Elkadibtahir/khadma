@@ -57,27 +57,28 @@
             android:orientation="horizontal">
 
             <Button
+                android:focusable="false"
                 android:id="@+id/btn_item_mes_reservations_message"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginEnd="@dimen/space_xs"
                 android:minHeight="@dimen/touch_min"
                 android:text="@string/btn_ouvrir_messagerie"
                 android:textAllCaps="false" />
 
             <Button
+                android:focusable="false"
                 android:id="@+id/btn_item_mes_reservations_avis"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="@dimen/space_xs"
                 android:minHeight="@dimen/touch_min"
                 android:text="@string/btn_ouvrir_avis"
                 android:textAllCaps="false" />
         </LinearLayout>
 
         <Button
+                android:focusable="false"
             android:id="@+id/btn_item_mes_reservations_annuler"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -85,5 +86,35 @@
             android:minHeight="@dimen/touch_min"
             android:text="@string/btn_annuler_reservation"
             android:textAllCaps="false" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/btn_item_mes_reservations_accepter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_accepter"
+                android:textAllCaps="false" />
+
+        <Button
+                android:focusable="false"
+                android:id="@+id/btn_item_mes_reservations_reporter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_reporter"
+                android:textAllCaps="false" />
+
+        <Button
+                android:focusable="false"
+                android:id="@+id/btn_item_mes_reservations_appeler"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/btn_appeler_prestataire"
+                android:textAllCaps="false" />
     </LinearLayout>
 </LinearLayout>

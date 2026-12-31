@@ -88,6 +88,12 @@
             android:label="@string/provider_pending_titre" />
 
         <activity
+            android:name=".ui.ProfilActivity"
+            android:exported="false"
+            android:label="@string/title_profil"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.admin.AdminDashboardActivity"
             android:exported="false"
             android:label="@string/title_admin_dashboard" />

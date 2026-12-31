@@ -2,7 +2,7 @@ package com.example.khadma.data;
 
 public final class KhadmaContract {
     public static final String NOM_BASE = "khadma.db";
-    public static final int VERSION_BASE = 5;
+    public static final int VERSION_BASE = 6;
 
     public static final String TABLE_UTILISATEURS = "utilisateurs";
     public static final String TABLE_PRESTATAIRES = "prestataires";
@@ -68,6 +68,27 @@ public final class KhadmaContract {
     public static final String COL_CATEGORIE_DESCRIPTION = "description";
     public static final String COL_DATE_CREATION = "date_creation";
 
+    public static final String COL_MOT_DE_PASSE = "mot_de_passe";
+    public static final String COL_ACTIF = "actif";
+    public static final String COL_MOTIF_STATUT = "motif_statut";
+    public static final String TABLE_ADMIN_LOGS = "admin_logs";
+    public static final String COL_ADMIN_ID = "admin_id";
+    public static final String COL_ACTION = "action";
+    public static final String COL_TYPE_CIBLE = "type_cible";
+    public static final String COL_CIBLE_ID = "cible_id";
+    public static final String COL_DETAILS = "details";
+    public static final String COL_HORODATAGE = "horodatage";
+
+    public static final String SQL_CREER_ADMIN_LOGS =
+            "CREATE TABLE IF NOT EXISTS " + TABLE_ADMIN_LOGS + " ("
+                    + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + COL_ADMIN_ID + " INTEGER NOT NULL, "
+                    + COL_ACTION + " TEXT NOT NULL, "
+                    + COL_TYPE_CIBLE + " TEXT NOT NULL, "
+                    + COL_CIBLE_ID + " INTEGER NOT NULL, "
+                    + COL_DETAILS + " TEXT, "
+                    + COL_HORODATAGE + " INTEGER NOT NULL)";
+
     public static final String SQL_CREER_UTILISATEURS =
             "CREATE TABLE " + TABLE_UTILISATEURS + " ("
                     + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -76,6 +97,8 @@ public final class KhadmaContract {
                     + COL_TELEPHONE + " TEXT, "
                     + COL_ROLE + " TEXT NOT NULL, "
                     + COL_VILLE + " TEXT, "
+                    + COL_MOT_DE_PASSE + " TEXT, "
+                    + COL_ACTIF + " INTEGER NOT NULL DEFAULT 1, "
                     + COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP)";
 
     public static final String SQL_CREER_PRESTATAIRES =
@@ -90,6 +113,7 @@ public final class KhadmaContract {
                     + COL_LATITUDE + " REAL, "
                     + COL_LONGITUDE + " REAL, "
                     + COL_STATUT_PRESTATAIRE + " TEXT NOT NULL DEFAULT '" + PRESTATIAIRE_STATUT_EN_ATTENTE + "', "
+                    + COL_MOTIF_STATUT + " TEXT, "
                     + COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP, "
                     + "FOREIGN KEY (" + COL_UTILISATEUR_ID + ") REFERENCES "
                     + TABLE_UTILISATEURS + "(" + COL_ID + ") ON DELETE CASCADE)";
@@ -118,6 +142,7 @@ public final class KhadmaContract {
                     + COL_ADRESSE + " TEXT NOT NULL, "
                     + COL_NOTE_CLIENT + " TEXT, "
                     + COL_STATUT + " TEXT NOT NULL DEFAULT '" + STATUT_EN_ATTENTE + "', "
+                    + COL_DATE_CREATION + " TEXT DEFAULT CURRENT_TIMESTAMP, "
                     + "FOREIGN KEY (" + COL_CLIENT_ID + ") REFERENCES "
                     + TABLE_UTILISATEURS + "(" + COL_ID + ") ON DELETE CASCADE, "
                     + "FOREIGN KEY (" + COL_PRESTATAIRE_ID + ") REFERENCES "
@@ -205,17 +230,8 @@ public final class KhadmaContract {
             SQL_INDEX_AVIS_PRESTATAIRE,
             SQL_INDEX_AVIS_CLIENT,
             SQL_CREER_CATEGORIES,
-            SQL_INDEX_CATEGORIE_NOM
-    };
-
-    public static final String[] SQL_SUPPRESSION = {
-            "DROP TABLE IF EXISTS " + TABLE_AVIS,
-            "DROP TABLE IF EXISTS " + TABLE_MESSAGES,
-            "DROP TABLE IF EXISTS " + TABLE_RESERVATIONS,
-            "DROP TABLE IF EXISTS " + TABLE_DISPONIBILITES,
-            "DROP TABLE IF EXISTS " + TABLE_PRESTATAIRES,
-            "DROP TABLE IF EXISTS " + TABLE_UTILISATEURS,
-            "DROP TABLE IF EXISTS " + TABLE_CATEGORIES
+            SQL_INDEX_CATEGORIE_NOM,
+            SQL_CREER_ADMIN_LOGS
     };
 
     private KhadmaContract() {

@@ -29,6 +29,19 @@
         android:paddingEnd="@dimen/space_m"
         android:paddingBottom="@dimen/space_s">
 
+        <EditText
+                android:id="@+id/et_catalogue_recherche"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/hint_recherche"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_min"
+                android:maxLines="1"
+                android:textColor="@color/khadma_on_surface"
+                android:textColorHint="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_body" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

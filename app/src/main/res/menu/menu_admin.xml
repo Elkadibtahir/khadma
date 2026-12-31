@@ -13,4 +13,8 @@
         android:id="@+id/action_admin_deconnexion"
         android:title="@string/admin_menu_deconnexion"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_admin_purger_journal"
+        android:title="@string/admin_menu_purger"
+        app:showAsAction="never" />
 </menu>

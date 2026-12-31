@@ -28,12 +28,13 @@
         android:indeterminateTint="?attr/colorPrimary"
         android:visibility="gone" />
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_admin_dashboard"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
+        android:overScrollMode="ifContentScrolls"
         android:scrollbars="vertical">
 
         <LinearLayout
@@ -56,14 +57,6 @@
                     android:textSize="@dimen/text_title"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tv_admin_sous_titre"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
-                    android:text="@string/admin_section_kpi"
-                    android:textColor="@color/khadma_text_secondary"
-                    android:textSize="@dimen/text_caption" />
             </LinearLayout>
 
             <!-- Filtre temporel -->
@@ -276,6 +269,36 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="@string/admin_file_priorite"
+                android:textColor="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_caption" />
+
+            <LinearLayout
+                android:id="@+id/container_file_attente"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="@string/admin_section_categories"
+                android:textColor="@color/khadma_text_secondary"
+                android:textSize="@dimen/text_caption" />
+
+            <LinearLayout
+                android:id="@+id/container_categories"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:orientation="vertical" />
+
             <!-- Actions rapides -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -332,5 +355,5 @@
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

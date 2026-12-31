@@ -2,25 +2,22 @@ package com.example.khadma.data;
 
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.example.khadma.util.Validation;
 
 public class AvisDao {
 
     private static final String REQUETE_SELECTION =
-            "SELECT a." + KhadmaContract.COL_ID + " AS _id, "
-                    + "a." + KhadmaContract.COL_RESERVATION_ID + ", "
-                    + "a." + KhadmaContract.COL_CLIENT_ID + ", "
-                    + "a." + KhadmaContract.COL_PRESTATAIRE_ID + ", "
-                    + "a." + KhadmaContract.COL_NOTE + ", "
-                    + "a." + KhadmaContract.COL_COMMENTAIRE + ", "
-                    + "a." + KhadmaContract.COL_DATE_AVIS + ", "
-                    + "u." + KhadmaContract.COL_NOM + " AS nom_client "
+            "SELECT a.id AS _id, a.reservation_id, a.client_id, a.prestataire_id, a.note, "
+                    + "a.commentaire, date(a.date_avis, 'localtime') AS date_avis, u.nom AS nom_client, "
+                    + "pu.nom AS nom_prestataire "
                     + "FROM " + KhadmaContract.TABLE_AVIS + " a "
-                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " u "
-                    + "ON u." + KhadmaContract.COL_ID + " = a." + KhadmaContract.COL_CLIENT_ID;
+                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " u ON u.id = a.client_id "
+                    + "INNER JOIN " + KhadmaContract.TABLE_PRESTATAIRES + " p ON p.id = a.prestataire_id "
+                    + "INNER JOIN " + KhadmaContract.TABLE_UTILISATEURS + " pu ON pu.id = p.utilisateur_id";
 
-    private static final String ORDRE_PAR_DEFAUT =
-            " ORDER BY a." + KhadmaContract.COL_DATE_AVIS + " DESC, "
-                    + "a." + KhadmaContract.COL_ID + " DESC";
+    private static final String ORDRE_PAR_DEFAUT = " ORDER BY a.date_avis DESC, a.id DESC";
 
     private final KhadmaDbHelper dbHelper;
 
@@ -28,150 +25,116 @@ public class AvisDao {
         this.dbHelper = dbHelper;
     }
 
-    public long ajouter(long reservationId, long clientId, long prestataireId, int note, String commentaire) {
-        verifierNote(note);
-        ContentValues values = new ContentValues();
-        values.put(KhadmaContract.COL_RESERVATION_ID, reservationId);
-        values.put(KhadmaContract.COL_CLIENT_ID, clientId);
-        values.put(KhadmaContract.COL_PRESTATAIRE_ID, prestataireId);
-        values.put(KhadmaContract.COL_NOTE, note);
-        values.put(KhadmaContract.COL_COMMENTAIRE, commentaire);
-        return dbHelper.getWritableDatabase().insert(KhadmaContract.TABLE_AVIS, null, values);
+    /**
+     * Un avis par réservation TERMINEE appartenant au client. Retourne -1 sinon.
+     * La moyenne du prestataire est recalculée dans la même transaction.
+     */
+    public long addReview(long reservationId, long clientId, long prestataireId, float note,
+                          String commentaire) {
+        if (!Validation.noteValide(note)) {
+            return -1L;
+        }
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (!Sql.existe(db, "SELECT 1 FROM " + KhadmaContract.TABLE_RESERVATIONS
+                            + " WHERE id = ? AND client_id = ? AND prestataire_id = ? AND statut = ?",
+                    reservationId, clientId, prestataireId, KhadmaContract.STATUT_TERMINEE)
+                    || Sql.existe(db, "SELECT 1 FROM " + KhadmaContract.TABLE_AVIS
+                    + " WHERE reservation_id = ?", reservationId)) {
+                return -1L;
+            }
+            ContentValues values = new ContentValues();
+            values.put(KhadmaContract.COL_RESERVATION_ID, reservationId);
+            values.put(KhadmaContract.COL_CLIENT_ID, clientId);
+            values.put(KhadmaContract.COL_PRESTATAIRE_ID, prestataireId);
+            values.put(KhadmaContract.COL_NOTE, Math.round(note));
+            values.put(KhadmaContract.COL_COMMENTAIRE, commentaire);
+            long id = db.insert(KhadmaContract.TABLE_AVIS, null, values);
+            recalculer(db, prestataireId);
+            db.setTransactionSuccessful();
+            return id;
+        } finally {
+            db.endTransaction();
+        }
     }
 
-    public Cursor lister() {
+    public Cursor getReviewsByProvider(long prestataireId) {
+        return dbHelper.getReadableDatabase().rawQuery(
+                REQUETE_SELECTION + " WHERE a.prestataire_id = ?" + ORDRE_PAR_DEFAUT,
+                Sql.texte(prestataireId));
+    }
+
+    public Cursor getAllReviews() {
         return dbHelper.getReadableDatabase().rawQuery(REQUETE_SELECTION + ORDRE_PAR_DEFAUT, null);
     }
 
-    public Cursor listerParPrestataire(long prestataireId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE a." + KhadmaContract.COL_PRESTATAIRE_ID + " = ?" + ORDRE_PAR_DEFAUT,
-                new String[]{String.valueOf(prestataireId)});
-    }
-
-    public Cursor listerParClient(long clientId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE a." + KhadmaContract.COL_CLIENT_ID + " = ?" + ORDRE_PAR_DEFAUT,
-                new String[]{String.valueOf(clientId)});
-    }
-
-    public Cursor trouverParId(long id) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE a." + KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public Cursor trouverParReservation(long reservationId) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + " WHERE a." + KhadmaContract.COL_RESERVATION_ID + " = ?",
-                new String[]{String.valueOf(reservationId)});
-    }
-
-    public int modifier(long id, int note, String commentaire) {
-        verifierNote(note);
-        ContentValues values = new ContentValues();
-        values.put(KhadmaContract.COL_NOTE, note);
-        values.put(KhadmaContract.COL_COMMENTAIRE, commentaire);
-        return dbHelper.getWritableDatabase().update(
-                KhadmaContract.TABLE_AVIS,
-                values,
-                KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public double calculerNoteMoyenne(long prestataireId) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT AVG(" + KhadmaContract.COL_NOTE + ") FROM " + KhadmaContract.TABLE_AVIS
-                        + " WHERE " + KhadmaContract.COL_PRESTATAIRE_ID + " = ?",
-                new String[]{String.valueOf(prestataireId)});
+    public int updateReview(long avisId, float note, String commentaire) {
+        if (!Validation.noteValide(note)) {
+            return 0;
+        }
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
         try {
-            if (cursor.moveToFirst() && !cursor.isNull(0)) {
-                return cursor.getDouble(0);
-            }
-            return 0.0;
+            ContentValues values = new ContentValues();
+            values.put(KhadmaContract.COL_NOTE, Math.round(note));
+            values.put(KhadmaContract.COL_COMMENTAIRE, commentaire);
+            long prestataireId = prestataireDe(db, avisId);
+            int lignes = Sql.modifier(db, KhadmaContract.TABLE_AVIS, avisId, values);
+            recalculer(db, prestataireId);
+            db.setTransactionSuccessful();
+            return lignes;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public int deleteReview(long avisId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            long prestataireId = prestataireDe(db, avisId);
+            int lignes = db.delete(KhadmaContract.TABLE_AVIS, "id = ?", Sql.texte(avisId));
+            recalculer(db, prestataireId);
+            db.setTransactionSuccessful();
+            return lignes;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public double getAverageRating(long debut, long fin) {
+        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
+                "SELECT AVG(note) FROM " + KhadmaContract.TABLE_AVIS
+                        + " WHERE " + Sql.entre(KhadmaContract.COL_DATE_AVIS), Sql.texte(debut, fin));
+        try {
+            return cursor.moveToFirst() ? cursor.getDouble(0) : 0.0;
         } finally {
             cursor.close();
         }
     }
 
-    public int compterParPrestataire(long prestataireId) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_AVIS
-                        + " WHERE " + KhadmaContract.COL_PRESTATAIRE_ID + " = ?",
-                new String[]{String.valueOf(prestataireId)});
-        try {
-            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        } finally {
-            cursor.close();
-        }
-    }
-
-    public int supprimer(long id) {
-        return dbHelper.getWritableDatabase().delete(
-                KhadmaContract.TABLE_AVIS,
-                KhadmaContract.COL_ID + " = ?",
-                new String[]{String.valueOf(id)});
-    }
-
-    public double calculerNoteMoyenneGlobaleAvecDate(String dateDebut, String dateFin) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT AVG(" + KhadmaContract.COL_NOTE + ") FROM " + KhadmaContract.TABLE_AVIS
-                        + " WHERE date(" + KhadmaContract.COL_DATE_AVIS + ") >= date(?)"
-                        + " AND date(" + KhadmaContract.COL_DATE_AVIS + ") <= date(?)",
-                new String[]{dateDebut, dateFin});
-        try {
-            if (cursor.moveToFirst() && !cursor.isNull(0)) {
-                return cursor.getDouble(0);
-            }
-            return 0.0;
-        } finally {
-            cursor.close();
-        }
-    }
-
-    public int compterAvisAvecDate(String dateDebut, String dateFin) {
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_AVIS
-                        + " WHERE date(" + KhadmaContract.COL_DATE_AVIS + ") >= date(?)"
-                        + " AND date(" + KhadmaContract.COL_DATE_AVIS + ") <= date(?)",
-                new String[]{dateDebut, dateFin});
-        try {
-            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        } finally {
-            cursor.close();
-        }
-    }
-
-    public Cursor listerAvecLimite(int limite) {
-        return dbHelper.getReadableDatabase().rawQuery(
-                REQUETE_SELECTION + ORDRE_PAR_DEFAUT + " LIMIT ?",
-                new String[]{String.valueOf(limite)});
-    }
-
-    public int[] repartitionNotesAvecDate(String dateDebut, String dateFin) {
+    /** Nombre d'avis par note, de 1 (index 0) à 5 (index 4). */
+    public int[] getRatingDistribution(long debut, long fin) {
         int[] repartition = new int[5];
-        Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT " + KhadmaContract.COL_NOTE + ", COUNT(*) FROM " + KhadmaContract.TABLE_AVIS
-                        + " WHERE date(" + KhadmaContract.COL_DATE_AVIS + ") >= date(?)"
-                        + " AND date(" + KhadmaContract.COL_DATE_AVIS + ") <= date(?)"
-                        + " GROUP BY " + KhadmaContract.COL_NOTE,
-                new String[]{dateDebut, dateFin});
-        try {
-            while (cursor.moveToNext()) {
-                int note = cursor.getInt(0);
-                if (note >= 1 && note <= 5) {
-                    repartition[note - 1] = cursor.getInt(1);
-                }
-            }
-        } finally {
-            cursor.close();
+        for (int note = 1; note <= 5; note++) {
+            repartition[note - 1] = (int) Sql.entier(dbHelper.getReadableDatabase(),
+                    "SELECT COUNT(*) FROM " + KhadmaContract.TABLE_AVIS + " WHERE note = "
+                            + note + " AND " + Sql.entre(KhadmaContract.COL_DATE_AVIS), debut, fin);
         }
         return repartition;
     }
 
-    private static void verifierNote(int note) {
-        if (note < 1 || note > 5) {
-            throw new IllegalArgumentException("La note doit etre comprise entre 1 et 5");
-        }
+    static void recalculer(SQLiteDatabase db, long prestataireId) {
+        db.execSQL("UPDATE " + KhadmaContract.TABLE_PRESTATAIRES + " SET "
+                        + "note_moyenne = COALESCE((SELECT AVG(note) FROM avis WHERE prestataire_id = ?), 0), "
+                        + "nombre_avis = (SELECT COUNT(*) FROM avis WHERE prestataire_id = ?) "
+                        + "WHERE id = ?",
+                new Object[]{prestataireId, prestataireId, prestataireId});
+    }
+
+    private static long prestataireDe(SQLiteDatabase db, long avisId) {
+        return Sql.entier(db, "SELECT prestataire_id FROM " + KhadmaContract.TABLE_AVIS
+                + " WHERE id = ?", avisId);
     }
 }

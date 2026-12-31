@@ -1,223 +1,126 @@
 package com.example.khadma.ui.admin;
 
-import android.content.ContentValues;
 import android.database.Cursor;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.MenuItem;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.SimpleCursorAdapter;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 
 import com.example.khadma.R;
+import com.example.khadma.data.CategorieDao;
 import com.example.khadma.data.KhadmaContract;
-import com.example.khadma.data.KhadmaDbHelper;
-import com.example.khadma.util.SessionManager;
 
-public class AdminCategoryActivity extends AppCompatActivity {
+public class AdminCategoryActivity extends AdminListeActivity {
 
-    private static final String TAG = "AdminCategoryActivity";
-
-    private KhadmaDbHelper dbHelper;
-    private SimpleCursorAdapter adapter;
-    private Cursor curseurActuel;
-
-    private ListView liste;
-    private View layoutVide;
-    private View layoutErreur;
+    private CategorieDao categorieDao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate");
-        setContentView(R.layout.activity_admin_categories);
-
-        dbHelper = new KhadmaDbHelper(this);
-
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        Button btnAjouter = findViewById(R.id.btn_admin_categorie_ajouter);
-        liste = findViewById(R.id.liste_admin_categories);
-        layoutVide = findViewById(R.id.layout_admin_categories_vide);
-        layoutErreur = findViewById(R.id.layout_admin_categories_erreur);
-
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.admin_action_categories);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (!initialiser(savedInstanceState, R.layout.activity_admin_categories,
+                R.string.admin_action_categories, R.id.liste_admin_categories,
+                R.id.layout_admin_categories_vide, R.id.layout_admin_categories_erreur,
+                R.id.progress_admin_categories, R.id.btn_admin_categories_reessayer)) {
+            return;
         }
-
+        categorieDao = new CategorieDao(dbHelper);
         adapter = new SimpleCursorAdapter(this, R.layout.item_admin_categorie, null,
-                new String[]{
-                        KhadmaContract.COL_CATEGORIE_NOM,
-                        KhadmaContract.COL_CATEGORIE_DESCRIPTION
-                },
-                new int[]{
-                        R.id.tv_admin_categorie_nom,
-                        R.id.tv_admin_categorie_description
-                }, 0);
+                new String[]{KhadmaContract.COL_CATEGORIE_NOM, KhadmaContract.COL_CATEGORIE_DESCRIPTION},
+                new int[]{R.id.tv_admin_categorie_nom, R.id.tv_admin_categorie_description}, 0);
         liste.setAdapter(adapter);
+        liste.setOnItemClickListener((parent, view, position, id) -> ouvrirMenu(view, id));
         liste.setOnItemLongClickListener((parent, view, position, id) -> {
-            ouvrirPopupMenu(view, id);
+            ouvrirMenu(view, id);
             return true;
         });
-
-        btnAjouter.setOnClickListener(v -> dialogAjouterCategorie());
-
-        chargerCategories();
+        findViewById(R.id.btn_admin_categorie_ajouter).setOnClickListener(v -> editer(-1L, "", ""));
     }
 
-    private void chargerCategories() {
-        findViewById(R.id.progress_admin_categories).setVisibility(View.VISIBLE);
-        liste.setVisibility(View.GONE);
-        layoutVide.setVisibility(View.GONE);
-        layoutErreur.setVisibility(View.GONE);
+    @Override
+    protected Cursor requete() {
+        return categorieDao.getAllCategories();
+    }
 
-        new Thread(() -> {
-            try {
-                Cursor curseur = dbHelper.getReadableDatabase().query(
-                        KhadmaContract.TABLE_CATEGORIES,
-                        new String[]{KhadmaContract.COL_ID + " AS _id", KhadmaContract.COL_CATEGORIE_NOM,
-                                KhadmaContract.COL_CATEGORIE_DESCRIPTION},
-                        null, null, null, null,
-                        KhadmaContract.COL_CATEGORIE_NOM + " COLLATE NOCASE");
-                runOnUiThread(() -> {
-                    if (curseurActuel != null) {
-                        curseurActuel.close();
-                    }
-                    curseurActuel = curseur;
-                    adapter.swapCursor(curseur);
-                    if (curseur.getCount() == 0) {
-                        liste.setVisibility(View.GONE);
-                        layoutVide.setVisibility(View.VISIBLE);
-                    } else {
-                        liste.setVisibility(View.VISIBLE);
-                        layoutVide.setVisibility(View.GONE);
-                    }
-                    findViewById(R.id.progress_admin_categories).setVisibility(View.GONE);
-                    layoutErreur.setVisibility(View.GONE);
-                });
-            } catch (Exception e) {
-                Log.e(TAG, "Echek chargement categories", e);
-                runOnUiThread(() -> {
-                    findViewById(R.id.progress_admin_categories).setVisibility(View.GONE);
-                    liste.setVisibility(View.GONE);
-                    layoutVide.setVisibility(View.GONE);
-                    layoutErreur.setVisibility(View.VISIBLE);
-                });
+    private void ouvrirMenu(View view, long id) {
+        String nom;
+        String description;
+        Cursor c = categorieDao.getCategoryById(id);
+        try {
+            if (!c.moveToFirst()) {
+                return;
             }
-        }).start();
-    }
-
-    private void dialogAjouterCategorie() {
-        android.view.LayoutInflater inflater = android.view.LayoutInflater.from(this);
-        android.view.View dialogView = inflater.inflate(R.layout.dialog_admin_categorie, null);
-        EditText etNom = dialogView.findViewById(R.id.et_admin_categorie_nom);
-        EditText etDesc = dialogView.findViewById(R.id.et_admin_categorie_description);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.admin_action_ajouter_categorie)
-                .setView(dialogView)
-                .setPositiveButton(R.string.btn_register_creer, (dialog, which) -> {
-                    String nom = etNom.getText().toString().trim();
-                    String desc = etDesc.getText().toString().trim();
-                    if (nom.isEmpty()) {
-                        etNom.setError(getString(R.string.error_nom_requis));
-                        etNom.requestFocus();
-                        return;
-                    }
-                    new Thread(() -> {
-                        try {
-                            ContentValues values = new ContentValues();
-                            values.put(KhadmaContract.COL_CATEGORIE_NOM, nom);
-                            values.put(KhadmaContract.COL_CATEGORIE_DESCRIPTION, desc);
-                            long resultat = dbHelper.getWritableDatabase().insert(
-                                    KhadmaContract.TABLE_CATEGORIES, null, values);
-                            if (resultat != -1) {
-                                runOnUiThread(() -> {
-                                    Toast.makeText(this, R.string.admin_msg_categorie_ajoutee,
-                                            Toast.LENGTH_SHORT).show();
-                                    chargerCategories();
-                                });
-                            }
-                        } catch (Exception e) {
-                            Log.e(TAG, "Echec ajout categorie", e);
-                        }
-                    }).start();
-                })
-                .setNegativeButton(R.string.btn_annuler, null)
-                .show();
-    }
-
-    private void ouvrirPopupMenu(View view, long categorieId) {
+            nom = c.getString(1);
+            description = c.getString(2);
+        } finally {
+            c.close();
+        }
         PopupMenu popup = new PopupMenu(this, view);
-        popup.getMenu().add(R.string.admin_action_modifier);
-        popup.getMenu().add(R.string.admin_action_supprimer);
+        popup.getMenu().add(0, R.string.admin_action_modifier, 0, R.string.admin_action_modifier);
+        popup.getMenu().add(0, R.string.admin_action_supprimer, 1, R.string.admin_action_supprimer);
         popup.setOnMenuItemClickListener(item -> {
-            String titre = item.getTitle().toString();
-            if (titre.equals(getString(R.string.admin_action_supprimer))) {
-                confirmerSuppression(categorieId);
+            if (item.getItemId() == R.string.admin_action_modifier) {
+                editer(id, nom, description);
             } else {
-                Toast.makeText(this, "Modification de categorie a implementer.", Toast.LENGTH_SHORT).show();
+                confirmerSuppression(id, nom);
             }
             return true;
         });
         popup.show();
     }
 
-    private void confirmerSuppression(long categorieId) {
+    private void editer(long id, String nomActuel, String descriptionActuelle) {
+        View vue = getLayoutInflater().inflate(R.layout.dialog_admin_categorie, null);
+        EditText etNom = vue.findViewById(R.id.et_admin_categorie_nom);
+        EditText etDescription = vue.findViewById(R.id.et_admin_categorie_description);
+        etNom.setText(nomActuel);
+        etDescription.setText(descriptionActuelle);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(id == -1L ? R.string.admin_action_ajouter_categorie : R.string.admin_action_modifier)
+                .setView(vue)
+                .setPositiveButton(R.string.btn_enregistrer, null)
+                .setNegativeButton(R.string.btn_annuler, null)
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String nom = etNom.getText().toString().trim();
+            String description = etDescription.getText().toString().trim();
+            if (nom.isEmpty()) {
+                etNom.setError(getString(R.string.error_nom_requis));
+                return;
+            }
+            dialog.dismiss();
+            modifier(() -> {
+                long cible = id;
+                if (id == -1L) {
+                    cible = categorieDao.insertCategory(nom, description);
+                    if (cible == -1L) {
+                        return false;
+                    }
+                } else if (categorieDao.updateCategory(id, nom, description) != 1) {
+                    return false;
+                }
+                journaliser(id == -1L ? "AJOUT" : "MODIFICATION", "CATEGORIE", cible, nom);
+                return true;
+            }, id == -1L ? R.string.admin_msg_categorie_ajoutee : R.string.admin_msg_categorie_modifiee,
+                    R.string.error_categorie_existante);
+        });
+    }
+
+    private void confirmerSuppression(long id, String nom) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.admin_dialog_confirmer_suppression_titre)
                 .setMessage(R.string.admin_dialog_confirmer_suppression_message)
-                .setPositiveButton(R.string.admin_action_supprimer, (dialog, which) -> {
-                    new Thread(() -> {
-                        try {
-                            int lignes = dbHelper.getWritableDatabase().delete(
-                                    KhadmaContract.TABLE_CATEGORIES,
-                                    KhadmaContract.COL_ID + " = ?",
-                                    new String[]{String.valueOf(categorieId)});
-                            if (lignes > 0) {
-                                runOnUiThread(() -> {
-                                    Toast.makeText(this, R.string.admin_msg_categorie_supprimee,
-                                            Toast.LENGTH_SHORT).show();
-                                    chargerCategories();
-                                });
-                            }
-                        } catch (Exception e) {
-                            Log.e(TAG, "Echec suppression categorie", e);
-                        }
-                    }).start();
-                })
+                .setPositiveButton(R.string.admin_action_supprimer, (d, w) -> modifier(() -> {
+                    if (categorieDao.deleteCategory(id) != 1) {
+                        return false;
+                    }
+                    journaliser("SUPPRESSION", "CATEGORIE", id, nom);
+                    return true;
+                }, R.string.admin_msg_categorie_supprimee, R.string.error_categorie_utilisee))
                 .setNegativeButton(R.string.btn_annuler, null)
                 .show();
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (curseurActuel != null) {
-            curseurActuel.close();
-        }
-        if (dbHelper != null) {
-            dbHelper.close();
-        }
-        super.onDestroy();
-        Log.d(TAG, "onDestroy");
     }
 }

@@ -18,6 +18,15 @@
         app:navigationIconTint="?attr/colorOnSurface"
         app:titleTextColor="?attr/colorOnSurface" />
 
+    <Button
+                android:id="@+id/btn_admin_moderation_bascule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:minHeight="@dimen/touch_min"
+                android:text="@string/admin_voir_messages"
+                android:textAllCaps="false" />
+
     <FrameLayout
         android:id="@+id/container_admin_moderation_contenu"
         android:layout_width="match_parent"

@@ -16,6 +16,24 @@ public class Prestataire {
     private Double latitude;
     private Double longitude;
     private float distanceKm = -1f;
+    private String statut;
+    private String motifStatut;
+
+    public String getStatut() {
+        return statut;
+    }
+
+    public void setStatut(String statut) {
+        this.statut = statut;
+    }
+
+    public String getMotifStatut() {
+        return motifStatut;
+    }
+
+    public void setMotifStatut(String motifStatut) {
+        this.motifStatut = motifStatut;
+    }
 
     public long getId() {
         return id;

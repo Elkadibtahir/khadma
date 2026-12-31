@@ -81,37 +81,12 @@
                 android:textColorHint="@color/khadma_text_secondary"
                 android:textSize="@dimen/text_body" />
 
-            <TextView
-                android:layout_width="match_parent"
+            <ProgressBar
+                android:id="@+id/progress_login"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
-                android:text="@string/label_role_demo"
-                android:textColor="@color/khadma_text_secondary"
-                android:textSize="@dimen/text_caption" />
-
-            <RadioGroup
-                android:id="@+id/rg_login_role"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
-                android:orientation="horizontal">
-
-                <RadioButton
-                    android:id="@+id/rb_login_client"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/role_client"
-                    android:textColor="@color/khadma_on_surface" />
-
-                <RadioButton
-                    android:id="@+id/rb_login_prestataire"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_m"
-                    android:text="@string/role_prestataire"
-                    android:textColor="@color/khadma_on_surface" />
-            </RadioGroup>
+                android:layout_gravity="center_horizontal"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/btn_login_valider"

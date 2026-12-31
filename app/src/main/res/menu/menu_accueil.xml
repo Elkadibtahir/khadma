@@ -2,16 +2,8 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_accueil_filtrer"
-        android:title="@string/menu_filtrer"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_accueil_rafraichir"
-        android:title="@string/menu_rafraichir"
-        app:showAsAction="ifRoom|withText" />
-    <item
-        android:id="@+id/action_accueil_changer_role"
-        android:title="@string/menu_changer_role"
+        android:id="@+id/action_accueil_profil"
+        android:title="@string/title_profil"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_accueil_aide"

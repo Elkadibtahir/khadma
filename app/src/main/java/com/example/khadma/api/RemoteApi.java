@@ -1,71 +1,64 @@
 package com.example.khadma.api;
 
-import android.os.Handler;
-import android.os.Looper;
-
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.List;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
-public class RemoteApi {
+/**
+ * Service REST/JSON de géocodage (Open-Meteo, sans clé) : ville vers coordonnées.
+ * Seul le nom de la ville est envoyé. Les appels sont bloquants : thread secondaire obligatoire.
+ */
+public final class RemoteApi {
 
-    private static final String ENDPOINT = "https://api.khadma.local/prestataires";
-    private static final int TIMEOUT_MS = 10000;
+    private static final String ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
+    private static final int TIMEOUT_MS = 8000;
 
-    public interface Callback {
-        void onResult(List<PrestataireDto> prestataires, boolean success);
+    public static class ErreurHttp extends IOException {
+        public ErreurHttp(int code) {
+            super("HTTP " + code);
+        }
     }
 
-    public static void fetchPrestataires(final Callback callback) {
-        new Thread(() -> {
-            List<PrestataireDto> result = new ArrayList<>();
-            HttpURLConnection conn = null;
-            boolean httpOk = false;
-            try {
-                URL url = new URL(ENDPOINT);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(TIMEOUT_MS);
-                conn.setReadTimeout(TIMEOUT_MS);
-                conn.setRequestMethod("GET");
-                conn.setRequestProperty("Accept", "application/json");
-                int code = conn.getResponseCode();
-                httpOk = (code == HttpURLConnection.HTTP_OK);
-                if (httpOk) {
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line);
-                    }
-                    reader.close();
-                    JSONArray arr = new JSONArray(sb.toString());
-                    for (int i = 0; i < arr.length(); i++) {
-                        JSONObject o = arr.getJSONObject(i);
-                        PrestataireDto dto = new PrestataireDto();
-                        dto.id = o.optLong("id", 0L);
-                        dto.nom = o.optString("nom", "");
-                        dto.metier = o.optString("metier", "");
-                        dto.ville = o.optString("ville", "");
-                        dto.note = o.optDouble("note", 0.0);
-                        result.add(dto);
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            } finally {
-                if (conn != null) {
-                    conn.disconnect();
+    private RemoteApi() {
+    }
+
+    /** Retourne {latitude, longitude}, ou null si la ville est inconnue du service. */
+    public static double[] geocoder(String ville) throws IOException, JSONException {
+        URL url = new URL(ENDPOINT + "?count=1&language=fr&format=json&name="
+                + URLEncoder.encode(ville, "UTF-8"));
+        HttpURLConnection connexion = (HttpURLConnection) url.openConnection();
+        try {
+            connexion.setConnectTimeout(TIMEOUT_MS);
+            connexion.setReadTimeout(TIMEOUT_MS);
+            connexion.setRequestProperty("Accept", "application/json");
+            int code = connexion.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new ErreurHttp(code);
+            }
+            StringBuilder corps = new StringBuilder();
+            try (BufferedReader lecteur = new BufferedReader(new InputStreamReader(
+                    connexion.getInputStream(), StandardCharsets.UTF_8))) {
+                String ligne;
+                while ((ligne = lecteur.readLine()) != null) {
+                    corps.append(ligne);
                 }
             }
-            final List<PrestataireDto> finalResult = result;
-            final boolean finalSuccess = httpOk;
-            new Handler(Looper.getMainLooper()).post(() -> callback.onResult(finalResult, finalSuccess));
-        }).start();
+            JSONArray resultats = new JSONObject(corps.toString()).optJSONArray("results");
+            if (resultats == null || resultats.length() == 0) {
+                return null;
+            }
+            JSONObject premier = resultats.getJSONObject(0);
+            return new double[]{premier.getDouble("latitude"), premier.getDouble("longitude")};
+        } finally {
+            connexion.disconnect();
+        }
     }
 }

@@ -1,440 +1,199 @@
 package com.example.khadma.ui;
 
-import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
-import android.content.DialogInterface;
 import android.database.Cursor;
 import android.os.Bundle;
-import android.text.TextUtils;
-import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.View;
-import android.widget.Button;
-import android.widget.DatePicker;
 import android.widget.ListView;
 import android.widget.SimpleCursorAdapter;
 import android.widget.TextView;
-import android.widget.TimePicker;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.app.AlertDialog;
 
 import com.example.khadma.R;
 import com.example.khadma.data.DisponibiliteDao;
 import com.example.khadma.data.KhadmaContract;
-import com.example.khadma.data.KhadmaDbHelper;
 import com.example.khadma.data.PrestataireDao;
-import com.example.khadma.util.SessionManager;
+import com.example.khadma.modele.Prestataire;
+import com.example.khadma.util.Formats;
+import com.example.khadma.util.Validation;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
 
-public class DisponibiliteActivity extends AppCompatActivity {
-
-    private static final String TAG = "DisponibiliteActivity";
-    private static final SimpleDateFormat FORMAT_AFFICHAGE_DATE = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
-    private static final SimpleDateFormat FORMAT_STORAGE_DATE = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-    private static final SimpleDateFormat FORMAT_DATE_HEURE = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+public class DisponibiliteActivity extends BaseActivity {
 
     private long prestataireId;
-    private KhadmaDbHelper dbHelper;
     private DisponibiliteDao disponibiliteDao;
     private SimpleCursorAdapter adapter;
-    private Cursor curseurActuel;
-
-    private Button btnAjouter;
-    private TextView tvDateSelectionnee;
-    private TextView tvHeureDebut;
-    private TextView tvHeureFin;
-
-    private Calendar calendarSelectionne = Calendar.getInstance();
-    private int heureDebut = 9;
-    private int minuteDebut = 0;
-    private int heureFin = 11;
-    private int minuteFin = 0;
+    private ListView liste;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate");
         setContentView(R.layout.activity_disponibilite);
-
-        dbHelper = new KhadmaDbHelper(this);
-
-        prestataireId = getIntent().getLongExtra("extra_prestataire_id", -1L);
-        if (prestataireId == -1L) {
-            String idStr = SessionManager.getId(this);
-            if (idStr == null || idStr.isEmpty()) {
-                Toast.makeText(this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
-                finish();
-                return;
-            }
-            Cursor curseurPrestataire = new PrestataireDao(dbHelper)
-                    .trouverParUtilisateurId(Long.parseLong(idStr));
-            try {
-                if (curseurPrestataire.moveToFirst()) {
-                    prestataireId = curseurPrestataire.getLong(
-                            curseurPrestataire.getColumnIndexOrThrow("_id"));
-                }
-            } finally {
-                curseurPrestataire.close();
-            }
-        }
-        if (prestataireId == -1L) {
-            Toast.makeText(this, R.string.detail_introuvable, Toast.LENGTH_SHORT).show();
-            finish();
+        if (!exigerRole(KhadmaContract.ROLE_PRESTATAIRE)) {
             return;
         }
-
+        configurerBarre(R.string.title_disponibilite, true);
         disponibiliteDao = new DisponibiliteDao(dbHelper);
+        // Toujours le profil de la session : on ne gère jamais les créneaux d'un autre.
+        Prestataire p = new PrestataireDao(dbHelper).getProviderByUserId(utilisateur.getId());
+        prestataireId = p.getId();
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        btnAjouter = findViewById(R.id.btn_disponibilite_ajouter);
-
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.title_disponibilite);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
-
-        String[] from = {
-                KhadmaContract.COL_DATE,
-                KhadmaContract.COL_HEURE_DEBUT,
-                KhadmaContract.COL_HEURE_FIN,
-                KhadmaContract.COL_STATUT
-        };
-        int[] to = {
-                R.id.tv_item_disponibilite_datetime,
-                R.id.tv_item_disponibilite_statut,
-                R.id.tv_item_disponibilite_statut,
-                R.id.tv_item_disponibilite_statut
-        };
-
-        adapter = new SimpleCursorAdapter(
-                this,
-                R.layout.item_disponibilite,
-                null,
-                from,
-                to,
-                0
-        );
-        adapter.setViewBinder(new SimpleCursorAdapter.ViewBinder() {
-            @Override
-            public boolean setViewValue(View view, Cursor cursor, int columnIndex) {
-                if (view.getId() == R.id.tv_item_disponibilite_datetime) {
-                    String date = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_DATE));
-                    String heureDebutStr = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_DEBUT));
-                    String heureFinStr = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_FIN));
-                    String texte = formaterDateAffichage(date) + " de " + heureDebutStr + " à " + heureFinStr;
-                    ((TextView) view).setText(texte);
-                    return true;
-                }
-                if (view.getId() == R.id.tv_item_disponibilite_statut) {
-                    String statut = cursor.getString(cursor.getColumnIndexOrThrow(KhadmaContract.COL_STATUT));
-                    String libelle = libelleStatutDisponibilite(statut);
-                    ((TextView) view).setText(getString(R.string.label_statut) + " : " + libelle);
-                    return true;
-                }
-                return false;
+        adapter = new SimpleCursorAdapter(this, R.layout.item_disponibilite, null,
+                new String[]{KhadmaContract.COL_DATE, KhadmaContract.COL_STATUT},
+                new int[]{R.id.tv_item_disponibilite_datetime, R.id.tv_item_disponibilite_statut}, 0);
+        adapter.setViewBinder((view, c, column) -> {
+            if (view.getId() == R.id.tv_item_disponibilite_datetime) {
+                ((TextView) view).setText(getString(R.string.creneau_format,
+                        Formats.date(c.getString(2)), c.getString(3), c.getString(4)));
+            } else {
+                ((TextView) view).setText(getString(R.string.khadma_item_reservation_statut_format,
+                        getString(KhadmaContract.STATUT_LIBRE.equals(c.getString(5))
+                                ? R.string.statut_libre_display : R.string.statut_reserve_display)));
             }
+            return true;
         });
 
-        ListView liste = findViewById(R.id.liste_disponibilites);
+        liste = findViewById(R.id.liste_disponibilites);
         liste.setAdapter(adapter);
-
+        liste.setOnItemClickListener((parent, view, position, id) -> modifier(id));
         liste.setOnItemLongClickListener((parent, view, position, id) -> {
             confirmerSuppression(id);
             return true;
         });
-
-        btnAjouter.setOnClickListener(v -> afficherDialogDisponibilite(-1L));
-
-        findViewById(R.id.btn_disponibilite_reessayer).setOnClickListener(v -> chargerDisponibilites());
-
-        chargerDisponibilites();
+        findViewById(R.id.btn_disponibilite_ajouter).setOnClickListener(v -> afficherDialog(-1L, null, "09:00", "11:00"));
+        findViewById(R.id.btn_disponibilite_reessayer).setOnClickListener(v -> actualiserListe());
     }
 
-    private void chargerDisponibilites() {
-        afficherChargement(true);
-        new Thread(() -> {
-            try {
-                Cursor curseur = disponibiliteDao.listerParPrestataire(prestataireId);
-                runOnUiThread(() -> {
-                    if (curseurActuel != null) {
-                        curseurActuel.close();
-                    }
-                    curseurActuel = curseur;
-                    adapter.swapCursor(curseur);
-                    afficherVide(curseur.getCount() == 0);
-                    afficherChargement(false);
-                });
-            } catch (Exception e) {
-                Log.e(TAG, "Echec chargement disponibilites", e);
-                runOnUiThread(() -> {
-                    afficherChargement(false);
-                    afficherErreur(true);
-                });
-            }
-        }).start();
-    }
-
-    private void afficherDialogDisponibilite(final long idExistante) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_disponibilite, null);
-        builder.setView(dialogView);
-
-        tvDateSelectionnee = dialogView.findViewById(R.id.tv_dialog_date);
-        tvHeureDebut = dialogView.findViewById(R.id.tv_dialog_heure_debut);
-        tvHeureFin = dialogView.findViewById(R.id.tv_dialog_heure_fin);
-
-        if (idExistante != -1L) {
-            chargerDonneesDisponibilite(idExistante);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (adapter != null) {
+            actualiserListe();
         }
-
-        tvDateSelectionnee.setOnClickListener(v -> afficherDatePicker(idExistante));
-        tvHeureDebut.setOnClickListener(v -> afficherHeurePicker(true, idExistante));
-        tvHeureFin.setOnClickListener(v -> afficherHeurePicker(false, idExistante));
-
-        builder.setTitle(idExistante == -1L ? getString(R.string.btn_disponibilite_ajouter) : getString(R.string.title_disponibilite));
-        builder.setPositiveButton(R.string.btn_register_creer, (dialog, which) -> enregistrerDisponibilite(idExistante));
-        builder.setNegativeButton(R.string.btn_annuler, null);
-        builder.show();
     }
 
-    private void chargerDonneesDisponibilite(long id) {
-        Cursor curseur = disponibiliteDao.trouverParId(id);
+    private void actualiserListe() {
+        View erreur = findViewById(R.id.layout_disponibilite_erreur);
+        erreur.setVisibility(View.GONE);
+        executer(findViewById(R.id.progress_disponibilite),
+                () -> disponibiliteDao.getAvailabilitiesByProvider(prestataireId),
+                curseur -> {
+                    adapter.changeCursor(curseur);
+                    afficherListe(liste, findViewById(R.id.layout_disponibilite_vide), curseur.getCount());
+                },
+                e -> erreur.setVisibility(View.VISIBLE));
+    }
+
+    private void modifier(long id) {
+        Cursor c = disponibiliteDao.getAvailabilityById(id);
         try {
-            if (curseur.moveToFirst()) {
-                String date = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_DATE));
-                String heureDebutStr = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_DEBUT));
-                String heureFinStr = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_FIN));
-
-                tvDateSelectionnee.setText(formaterDateAffichage(date));
-                calendarSelectionne.setTime(parserDate(date));
-
-                String[] partiesDebut = heureDebutStr.split(":");
-                heureDebut = Integer.parseInt(partiesDebut[0]);
-                minuteDebut = Integer.parseInt(partiesDebut[1]);
-                tvHeureDebut.setText(heureDebutStr);
-
-                String[] partiesFin = heureFinStr.split(":");
-                heureFin = Integer.parseInt(partiesFin[0]);
-                minuteFin = Integer.parseInt(partiesFin[1]);
-                tvHeureFin.setText(heureFinStr);
+            if (!c.moveToFirst()) {
+                return;
             }
+            if (!KhadmaContract.STATUT_LIBRE.equals(c.getString(5))) {
+                toast(R.string.error_creneau_reserve);
+                return;
+            }
+            afficherDialog(id, c.getString(2), c.getString(3), c.getString(4));
         } finally {
-            curseur.close();
+            c.close();
         }
     }
 
-    private void afficherDatePicker(final long idExistante) {
-        new DatePickerDialog(this, (view, annee, mois, jour) -> {
-            calendarSelectionne.set(annee, mois, jour);
-            tvDateSelectionnee.setText(FORMAT_AFFICHAGE_DATE.format(calendarSelectionne.getTime()));
-        }, calendarSelectionne.get(Calendar.YEAR), calendarSelectionne.get(Calendar.MONTH), calendarSelectionne.get(Calendar.DAY_OF_MONTH)).show();
-    }
+    private void afficherDialog(long id, String date, String debut, String fin) {
+        View vue = getLayoutInflater().inflate(R.layout.dialog_disponibilite, null);
+        TextView tvDate = vue.findViewById(R.id.tv_dialog_date);
+        TextView tvDebut = vue.findViewById(R.id.tv_dialog_heure_debut);
+        TextView tvFin = vue.findViewById(R.id.tv_dialog_heure_fin);
 
-    private void afficherHeurePicker(final boolean estDebut, final long idExistante) {
-        new TimePickerDialog(this, (view, heure, minute) -> {
-            if (estDebut) {
-                heureDebut = heure;
-                minuteDebut = minute;
-                tvHeureDebut.setText(String.format(Locale.getDefault(), "%02d:%02d", heure, minute));
-            } else {
-                heureFin = heure;
-                minuteFin = minute;
-                tvHeureFin.setText(String.format(Locale.getDefault(), "%02d:%02d", heure, minute));
+        Calendar demain = Calendar.getInstance();
+        demain.add(Calendar.DAY_OF_MONTH, 1);
+        choisirDate(tvDate, date != null ? date : Formats.dateStockage(demain));
+        tvDebut.setText(debut);
+        tvFin.setText(fin);
+        tvDate.setOnClickListener(v -> ouvrirCalendrier(tvDate));
+        tvDebut.setOnClickListener(v -> ouvrirHorloge(tvDebut));
+        tvFin.setOnClickListener(v -> ouvrirHorloge(tvFin));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(id == -1L ? R.string.btn_disponibilite_ajouter : R.string.admin_action_modifier)
+                .setView(vue)
+                .setPositiveButton(R.string.btn_enregistrer, null)
+                .setNegativeButton(R.string.btn_annuler, null)
+                .show();
+        // Le dialogue reste ouvert tant que la saisie est refusée.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String jour = (String) tvDate.getTag();
+            String h1 = tvDebut.getText().toString();
+            String h2 = tvFin.getText().toString();
+            if (!Validation.creneauValide(jour, h1, h2)) {
+                toast(R.string.error_creneau_invalide);
+                return;
             }
-        }, estDebut ? heureDebut : heureFin, estDebut ? minuteDebut : minuteFin, true).show();
+            executer(findViewById(R.id.progress_disponibilite),
+                    () -> id == -1L
+                            ? disponibiliteDao.addAvailability(prestataireId, jour, h1, h2) != -1L
+                            : disponibiliteDao.updateAvailability(id, jour, h1, h2) > 0,
+                    ok -> {
+                        if (ok) {
+                            dialog.dismiss();
+                            toast(id == -1L ? R.string.khadma_msg_disponibilite_ajoutee
+                                    : R.string.khadma_msg_disponibilite_modifiee);
+                            actualiserListe();
+                        } else {
+                            toast(R.string.khadma_error_conflit_creneau);
+                        }
+                    });
+        });
     }
 
-    private void enregistrerDisponibilite(final long idExistante) {
-        String dateStockage = FORMAT_STORAGE_DATE.format(calendarSelectionne.getTime());
-        String heureDebutStr = String.format(Locale.getDefault(), "%02d:%02d", heureDebut, minuteDebut);
-        String heureFinStr = String.format(Locale.getDefault(), "%02d:%02d", heureFin, minuteFin);
-
-        if (TextUtils.isEmpty(dateStockage) || TextUtils.isEmpty(heureDebutStr) || TextUtils.isEmpty(heureFinStr)) {
-            Toast.makeText(this, R.string.khadma_error_champ_requis, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        Date debut = parserDateHeure(dateStockage + " " + heureDebutStr);
-        Date fin = parserDateHeure(dateStockage + " " + heureFinStr);
-        if (debut == null || fin == null || !fin.after(debut)) {
-            Toast.makeText(this, R.string.khadma_error_champ_requis, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        Calendar aujourdhui = Calendar.getInstance();
-        aujourdhui.set(Calendar.HOUR_OF_DAY, 0);
-        aujourdhui.set(Calendar.MINUTE, 0);
-        aujourdhui.set(Calendar.SECOND, 0);
-        aujourdhui.set(Calendar.MILLISECOND, 0);
-        if (calendarSelectionne.before(aujourdhui)) {
-            Toast.makeText(this, R.string.khadma_error_date_passe, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (conflitExiste(idExistante, dateStockage, debut, fin)) {
-            Toast.makeText(this, R.string.khadma_error_conflit_creneau, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        new Thread(() -> {
-            try {
-                if (idExistante == -1L) {
-                    long resultat = disponibiliteDao.ajouter(prestataireId, dateStockage, heureDebutStr, heureFinStr);
-                    if (resultat != -1L) {
-                        runOnUiThread(() -> {
-                            Toast.makeText(this, R.string.khadma_msg_disponibilite_ajoutee, Toast.LENGTH_SHORT).show();
-                            chargerDisponibilites();
-                        });
-                    } else {
-                        runOnUiThread(() -> Toast.makeText(this, R.string.error_creation_compte_impossible, Toast.LENGTH_SHORT).show());
-                    }
-                } else {
-                    int lignes = disponibiliteDao.modifier(idExistante, dateStockage, heureDebutStr, heureFinStr, KhadmaContract.STATUT_LIBRE);
-                    if (lignes > 0) {
-                        runOnUiThread(() -> {
-                            Toast.makeText(this, R.string.khadma_msg_disponibilite_modifiee, Toast.LENGTH_SHORT).show();
-                            chargerDisponibilites();
-                        });
-                    } else {
-                        runOnUiThread(() -> Toast.makeText(this, R.string.error_creation_compte_impossible, Toast.LENGTH_SHORT).show());
-                    }
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Echec enregistrement disponibilite", e);
-                runOnUiThread(() -> Toast.makeText(this, R.string.error_creation_compte_impossible, Toast.LENGTH_SHORT).show());
-            }
-        }).start();
+    /** La date de stockage est conservée dans le tag, l'affichage en jj/mm/aaaa dans le texte. */
+    private static void choisirDate(TextView champ, String stockage) {
+        champ.setTag(stockage);
+        champ.setText(Formats.date(stockage));
     }
 
-    private boolean conflitExiste(long idExclure, String dateStockage, Date debut, Date fin) {
-        Cursor curseur = disponibiliteDao.listerParPrestataireEtDate(prestataireId, dateStockage);
-        try {
-            while (curseur.moveToNext()) {
-                long id = curseur.getLong(curseur.getColumnIndexOrThrow("_id"));
-                if (id == idExclure) {
-                    continue;
-                }
-                String hDebut = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_DEBUT));
-                String hFin = curseur.getString(curseur.getColumnIndexOrThrow(KhadmaContract.COL_HEURE_FIN));
-                Date existDebut = parserDateHeure(dateStockage + " " + hDebut);
-                Date existFin = parserDateHeure(dateStockage + " " + hFin);
-                if (existDebut != null && existFin != null && debut.before(existFin) && fin.after(existDebut)) {
-                    return true;
-                }
-            }
-        } finally {
-            curseur.close();
-        }
-        return false;
+    private void ouvrirCalendrier(TextView champ) {
+        String[] p = ((String) champ.getTag()).split("-");
+        DatePickerDialog dialog = new DatePickerDialog(this, (view, annee, mois, jour) -> {
+            Calendar choisi = Calendar.getInstance();
+            choisi.set(annee, mois, jour);
+            choisirDate(champ, Formats.dateStockage(choisi));
+        }, Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]));
+        dialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
+        dialog.show();
     }
 
-    private void confirmerSuppression(final long id) {
+    private void ouvrirHorloge(TextView champ) {
+        String[] p = champ.getText().toString().split(":");
+        new TimePickerDialog(this, (view, heure, minute) -> champ.setText(Formats.heure(heure, minute)),
+                Integer.parseInt(p[0]), Integer.parseInt(p[1]), true).show();
+    }
+
+    private void confirmerSuppression(long id) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.khadma_dialog_suppression_titre)
                 .setMessage(R.string.khadma_dialog_suppression_message)
-                .setPositiveButton(R.string.btn_deconnecter, (dialog, which) -> {
-                    new Thread(() -> {
-                        try {
-                            int lignes = disponibiliteDao.supprimer(id);
-                            if (lignes > 0) {
-                                runOnUiThread(() -> {
-                                    Toast.makeText(this, R.string.khadma_msg_disponibilite_supprimee, Toast.LENGTH_SHORT).show();
-                                    chargerDisponibilites();
-                                });
-                            }
-                        } catch (Exception e) {
-                            Log.e(TAG, "Echec suppression disponibilite", e);
-                        }
-                    }).start();
-                })
+                .setPositiveButton(R.string.admin_action_supprimer, (d, w) ->
+                        executer(findViewById(R.id.progress_disponibilite),
+                                () -> disponibiliteDao.deleteAvailability(id),
+                                lignes -> {
+                                    toast(lignes > 0 ? R.string.khadma_msg_disponibilite_supprimee
+                                            : R.string.error_creneau_reserve);
+                                    actualiserListe();
+                                }))
                 .setNegativeButton(R.string.btn_annuler, null)
                 .show();
     }
 
-    private String formaterDateAffichage(String dateStockage) {
-        try {
-            return FORMAT_AFFICHAGE_DATE.format(FORMAT_STORAGE_DATE.parse(dateStockage));
-        } catch (ParseException e) {
-            return dateStockage;
-        }
-    }
-
-    private Date parserDate(String dateStockage) {
-        try {
-            return FORMAT_STORAGE_DATE.parse(dateStockage);
-        } catch (ParseException e) {
-            return null;
-        }
-    }
-
-    private Date parserDateHeure(String dateTimeStockage) {
-        try {
-            return FORMAT_DATE_HEURE.parse(dateTimeStockage);
-        } catch (ParseException e) {
-            return null;
-        }
-    }
-
-    private String libelleStatutDisponibilite(String statut) {
-        switch (statut) {
-            case KhadmaContract.STATUT_LIBRE:
-                return getString(R.string.statut_libre_display);
-            case KhadmaContract.STATUT_RESERVE:
-                return getString(R.string.statut_reserve_display);
-            default:
-                return statut;
-        }
-    }
-
-    private void afficherChargement(boolean enCours) {
-        findViewById(R.id.progress_disponibilite).setVisibility(enCours ? View.VISIBLE : View.GONE);
-        if (enCours) {
-            findViewById(R.id.liste_disponibilites).setVisibility(View.GONE);
-            findViewById(R.id.layout_disponibilite_vide).setVisibility(View.GONE);
-            findViewById(R.id.layout_disponibilite_erreur).setVisibility(View.GONE);
-        }
-    }
-
-    private void afficherVide(boolean vide) {
-        findViewById(R.id.liste_disponibilites).setVisibility(vide ? View.GONE : View.VISIBLE);
-        findViewById(R.id.layout_disponibilite_vide).setVisibility(vide ? View.VISIBLE : View.GONE);
-        findViewById(R.id.layout_disponibilite_erreur).setVisibility(View.GONE);
-    }
-
-    private void afficherErreur(boolean erreur) {
-        findViewById(R.id.liste_disponibilites).setVisibility(View.GONE);
-        findViewById(R.id.layout_disponibilite_vide).setVisibility(View.GONE);
-        findViewById(R.id.layout_disponibilite_erreur).setVisibility(erreur ? View.VISIBLE : View.GONE);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     @Override
     protected void onDestroy() {
-        if (curseurActuel != null) {
-            curseurActuel.close();
-        }
-        if (dbHelper != null) {
-            dbHelper.close();
+        if (adapter != null) {
+            adapter.changeCursor(null);
         }
         super.onDestroy();
-        Log.d(TAG, "onDestroy");
     }
 }
