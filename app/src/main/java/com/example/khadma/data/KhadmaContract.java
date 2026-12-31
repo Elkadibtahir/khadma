@@ -1,5 +1,6 @@
 package com.example.khadma.data;
 
+/** Contrat du schéma SQLite local (tables, colonnes, constantes métier et index). */
 public final class KhadmaContract {
     public static final String NOM_BASE = "khadma.db";
     public static final int VERSION_BASE = 6;

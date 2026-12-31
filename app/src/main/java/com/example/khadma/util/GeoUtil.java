@@ -1,5 +1,6 @@
 package com.example.khadma.util;
 
+/** Calculs géodésiques pour le tri des prestataires par proximité GPS. */
 public final class GeoUtil {
 
     private static final double RAYON_TERRE_KM = 6371.0;
@@ -7,6 +8,7 @@ public final class GeoUtil {
     private GeoUtil() {
     }
 
+    /** Retourne la distance orthodromique en kilomètres (formule de Haversine) entre deux points GPS. */
     public static double distanceKm(double latitude1, double longitude1,
                                     double latitude2, double longitude2) {
         double differenceLatitude = Math.toRadians(latitude2 - latitude1);

@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 
 import com.example.khadma.R;
 
+/** Vue personnalisée 2D dessinant un graphique en anneau (donut) sur Canvas avec compteur central. */
 public class DonutChartView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

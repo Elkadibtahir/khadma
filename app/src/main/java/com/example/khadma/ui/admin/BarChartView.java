@@ -15,6 +15,7 @@ import com.example.khadma.R;
 
 import java.util.Locale;
 
+/** Vue personnalisée 2D dessinant un histogramme proportionnel sur Canvas pour le tableau de bord Admin. */
 public class BarChartView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
